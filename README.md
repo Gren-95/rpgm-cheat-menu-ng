@@ -15,7 +15,15 @@ The installer copies the plugin into the game and registers it in `plugins.js`, 
 
 ## In game
 
-Press `1` to open or close the menu. The number keys shown next to each entry activate it. Press the backtick key to move the menu.
+| Key | Action |
+| --- | --- |
+| `1` | Open or close the menu |
+| `2` / `3` | Previous or next category |
+| `F` | Search the current list |
+| `` ` `` | Move the menu to another corner |
+| `Esc` | Close the menu, or leave a text box |
+
+Everything else is clicked. Typed values (variables, names, teleport target) are applied with `Enter`.
 
 ## Development
 
