@@ -15,11 +15,15 @@ The installer copies the plugin into the game and registers it in `plugins.js`, 
 
 ## In game
 
-The menu uses the window skin, font and text colors of the game it is installed in.
+| Key | Action |
+| --- | --- |
+| `1` | Open or close the menu |
+| `2` / `3` | Previous or next category |
+| `F` | Search the current list |
+| `` ` `` | Move the menu to another corner |
+| `Esc` | Close the menu, or leave a text box |
 
-Press `1` to open or close the menu. The number keys shown next to each entry activate it. Press the backtick key to move the menu.
-
-Items, weapons, armors, variables, switches and teleport maps have a search box: click it or press `F`, type a name or id, then press `Enter` or click a result. Variable values and actor name, nickname and profile can be typed in directly and applied with `Enter`.
+Everything else is clicked. Typed values (variables, names, teleport target) are applied with `Enter`.
 
 ## Development
 

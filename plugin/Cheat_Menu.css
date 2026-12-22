@@ -1,39 +1,25 @@
-/* plain RPG window until the game's own skin has loaded (see apply_skin) */
 #cheat_menu {
-	--back: linear-gradient(#24407a, #0c1430);
-	--pattern: none;
-	--frame: linear-gradient(#e8e8f0, #e8e8f0);
-	--cursor: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22));
-	--text: #ffffff;
-	--system: #84aaff;
-	--value: #ffff40;
-	--on: #80ff80;
-	--off: #808080;
+	--panel: #202124;
+	--side: #18191b;
+	--raised: #2d2f33;
+	--line: #303236;
+	--text: #e8e6e3;
+	--muted: #9d9a94;
 
 	position: absolute;
 	z-index: 1000;
-	width: 344px;
-	display: block;
-	box-sizing: border-box;
-	max-height: calc(100vh - 16px);
-	overflow-y: auto;
-	scrollbar-width: thin;
-	scrollbar-color: #fff6 transparent;
-	padding: 12px;
-	border: 4px solid transparent;
-	border-image: var(--frame) 24 / 18px / 0 stretch;
-	background: var(--pattern), var(--back) 0 0 / 100% 100%;
-	background-clip: border-box;
-	background-origin: border-box;
+	display: flex;
+	width: min(560px, calc(100vw - 16px));
+	height: min(460px, calc(100vh - 16px));
+	overflow: hidden;
+	border-radius: 10px;
+	background: var(--panel);
 	color: var(--text);
-	font: 17px/1.3 GameFont, rmmz-mainfont, "Palatino Linotype", serif;
-	text-shadow: -1px -1px 0 #000a, 1px -1px 0 #000a, -1px 1px 0 #000a, 1px 1px 0 #000a;
+	box-shadow: 0 12px 40px #0008;
+	font: 14px/1.3 system-ui, sans-serif;
 	text-align: left;
 	user-select: none;
 }
-
-/* the rows keep table layout while the menu itself scrolls */
-#cheat_menu tbody { display: table; width: 100%; table-layout: fixed; border-collapse: collapse; }
 
 #cheat_menu.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #cheat_menu.top_left { left: 8px; top: 8px; }
@@ -41,63 +27,70 @@
 #cheat_menu.bottom_right { right: 8px; bottom: 8px; }
 #cheat_menu.bottom_left { left: 8px; bottom: 8px; }
 
-#cheat_menu td { padding: 3px 6px; overflow-wrap: anywhere; }
+#cheat_menu .row[hidden] { display: none; }
 
-/* column widths come from the header, which is always the first row */
-#cheat_menu .header td:not(.text) { width: 56px; }
+#cheat_menu nav,
+#cheat_menu section { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
 
-#cheat_menu .header td { padding-bottom: 8px; font-size: 21px; }
+#cheat_menu nav { display: flex; flex: none; flex-direction: column; width: 136px; padding: 8px 0; background: var(--side); }
 
-#cheat_menu .title td { padding-top: 10px; color: var(--system); }
+#cheat_menu main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
-#cheat_menu .header .button { font-size: 13px; }
+#cheat_menu header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px 8px; }
 
-#cheat_menu .header .text,
-#cheat_menu .selector .text { text-align: center; }
+#cheat_menu h1 { margin: 0; font-size: 19px; }
 
-#cheat_menu .next { text-align: right; }
+#cheat_menu section { flex: 1; padding: 0 16px 12px; }
 
-#cheat_menu .previous,
-#cheat_menu .next { white-space: nowrap; font-size: 13px; }
-
-#cheat_menu .cheat .content div { display: flex; align-items: baseline; }
-
-#cheat_menu .cheat .label { flex: 1; }
-
-#cheat_menu .cheat,
-#cheat_menu .button,
-#cheat_menu .result { cursor: pointer; }
-
-#cheat_menu .cheat:hover .content,
-#cheat_menu .button:hover,
-#cheat_menu .result:hover { background: var(--cursor) 0 0 / 100% 100%; }
-
-/* the number key that triggers a row or arrow */
-#cheat_menu kbd {
-	display: inline-block;
-	width: 18px;
+#cheat_menu button {
+	padding: 3px 10px;
+	border: 0;
+	border-radius: 4px;
+	background: var(--raised);
+	color: var(--text);
 	font: inherit;
-	font-size: 13px;
-	text-align: center;
-	color: var(--system);
+	cursor: pointer;
 }
 
-#cheat_menu .value { color: var(--value); }
-#cheat_menu .on { color: var(--on); }
-#cheat_menu .off { color: var(--off); }
+#cheat_menu button:hover { background: #41444a; }
+#cheat_menu button:focus-visible { outline: 2px solid var(--text); }
+
+#cheat_menu nav button { flex: none; border-radius: 0; background: none; color: var(--muted); text-align: left; padding: 4px 14px; }
+#cheat_menu nav button:hover { color: var(--text); }
+#cheat_menu nav button.selected { background: var(--raised); color: #fff; }
+
+#cheat_menu .choices { display: flex; flex-wrap: wrap; gap: 2px; }
+#cheat_menu section > .choices { margin-bottom: 8px; }
+#cheat_menu .choices button { padding: 3px 7px; background: none; color: var(--muted); }
+#cheat_menu .choices button.selected { background: var(--text); color: var(--panel); }
+
+#cheat_menu .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--line); }
+
+#cheat_menu .label { flex: 1; overflow-wrap: anywhere; }
+
+#cheat_menu .controls { display: flex; align-items: center; gap: 6px; }
+
+#cheat_menu .value { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+
+#cheat_menu .step { width: 24px; padding: 2px 0; }
+
+#cheat_menu .toggle { width: 46px; color: var(--muted); }
+#cheat_menu .toggle.on { background: #7ccf8d; color: #12210f; }
 
 #cheat_menu input {
-	width: 100%;
+	width: 130px;
 	box-sizing: border-box;
-	padding: 2px 8px;
-	border: 0;
-	border-bottom: 2px solid var(--off);
-	background: #0006;
+	padding: 4px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var(--raised);
 	color: var(--text);
 	font: inherit;
 	user-select: text;
 }
 
-#cheat_menu input:focus { outline: none; border-bottom-color: var(--value); }
+#cheat_menu input:focus { border-color: var(--text); outline: none; }
 
-#cheat_menu .result { padding: 2px 8px; }
+#cheat_menu input.search { position: sticky; top: 0; z-index: 1; width: 100%; margin: 4px 0; padding: 7px 10px; }
+
+#cheat_menu .note { padding: 6px 0; color: var(--muted); }

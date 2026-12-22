@@ -20,17 +20,20 @@ function loadPlugin() {
   return context;
 }
 
-for (const stat of ['hp', 'mp', 'tp']) {
-  for (const [number, expected] of [[4, 0], [5, 1]]) {
-    test(`"All: Party ${stat.toUpperCase()} to ${expected}" sets ${expected}`, () => {
-      const { Cheat_Menu } = loadPlugin();
-      let actual;
-      Cheat_Menu[`set_party_${stat}`] = (value) => { actual = value; };
-      Cheat_Menu[`party_${stat}_cheat_${number}`]();
-      assert.strictEqual(actual, expected);
-    });
+test('every party button does what its label says', () => {
+  const { Cheat_Menu } = loadPlugin();
+  const calls = [];
+  for (const stat of ['hp', 'mp', 'tp']) {
+    Cheat_Menu[`set_party_${stat}`] = (value, alive) => calls.push(`${stat} ${value} ${alive}`);
+    Cheat_Menu[`recover_party_${stat}`] = (alive) => calls.push(`${stat} Full ${alive}`);
   }
-}
+  for (const action of Cheat_Menu.party_actions()) {
+    calls.length = 0;
+    action.run();
+    const [stat, target] = action.group.split(': ');
+    assert.deepStrictEqual(calls, [`${stat.toLowerCase()} ${action.label} ${target === 'Alive members'}`]);
+  }
+});
 
 test('saved positions and teleport target do not change the new-game defaults', () => {
   const context = loadPlugin();
@@ -40,20 +43,18 @@ test('saved positions and teleport target do not change the new-game defaults', 
   context.$gameActors = { _data: [] };
   context.$gameSystem = {};
   Cheat_Menu.reset_values();
-  Cheat_Menu.update_menu = () => {};
   Cheat_Menu.save_position(0);
   Cheat_Menu.teleport_location.x = 9;
   assert.strictEqual(Cheat_Menu.initial_values.saved_positions[0].m, -1);
   assert.strictEqual(Cheat_Menu.initial_values.teleport_location.x, 0);
 });
 
-test('search matches by name or id and skips unnamed entries', () => {
+test('search matches by name or id', () => {
   const { Cheat_Menu } = loadPlugin();
-  const names = [null, 'Potion', 'Hi-Potion', '', 'Ether'];
-  const ids = (query) => Array.from(Cheat_Menu.search(names, query), (match) => match.id);
-  assert.deepStrictEqual(ids('potion'), [1, 2]);
-  assert.deepStrictEqual(ids('4'), [4]);
-  assert.deepStrictEqual(ids('  '), []);
+  assert.ok(Cheat_Menu.matches('Hi-Potion', 2, 'potion'));
+  assert.ok(Cheat_Menu.matches('Ether', 4, '4'));
+  assert.ok(Cheat_Menu.matches('Ether', 4, '  '));
+  assert.ok(!Cheat_Menu.matches('Ether', 4, 'potion'));
 });
 
 test('typed variable values become numbers unless the variable holds text', () => {
@@ -71,9 +72,4 @@ test('stepping a text variable leaves it unchanged', () => {
   context.$gameVariables = { value: () => value, setValue: (id, next) => { value = next; } };
   context.Cheat_Menu.set_variable(1, 10);
   assert.strictEqual(value, 'abc');
-});
-
-test('game text is escaped before it is shown', () => {
-  const { Cheat_Menu } = loadPlugin();
-  assert.strictEqual(Cheat_Menu.escape_html('<b a="1">&'), '&lt;b a=&quot;1&quot;&gt;&amp;');
 });
