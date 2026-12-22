@@ -109,6 +109,8 @@ function loadWithFiles(files) {
   context.require = (name) => name === 'path' ? path : {
     readFileSync: (file) => { if (!(file in files)) throw Object.assign(new Error('missing'), { code: 'ENOENT' }); return files[file]; },
     writeFileSync: (file, text) => { files[file] = text; },
+    readdirSync: (folder) => Object.keys(files).filter((file) => path.dirname(file) === folder).map((file) => path.basename(file)),
+    unlinkSync: (file) => { delete files[file]; },
   };
   context.process = { mainModule: { filename: '/game/index.html' } };
   return context;
@@ -155,7 +157,8 @@ function loadGameNames(files) {
   context.$dataWeapons = [null];
   context.$dataArmors = [null];
   context.$dataMapInfos = [null, { name: '港口' }];
-  context.$dataSystem = { variables: ['', '金币'], switches: ['', ''] };
+  context.$dataActors = [null];
+  context.$dataSystem = { variables: ['', '金币'], switches: ['', ''], terms: { params: [] } };
   return context.Cheat_Menu;
 }
 
@@ -185,4 +188,34 @@ test('a broken names file is neither imported nor overwritten', () => {
   assert.throws(() => Cheat_Menu.import_names(), { name: 'SyntaxError' });
   assert.throws(() => Cheat_Menu.export_names(), { name: 'SyntaxError' });
   assert.strictEqual(files['/game/cheat_names.json'], '{oops');
+});
+
+test('export covers character and stat names, and they can be imported', () => {
+  const files = {};
+  const context = loadWithFiles(files);
+  context.$dataItems = context.$dataWeapons = context.$dataArmors = context.$dataMapInfos = [null];
+  context.$dataActors = [null, { name: '勇者', nickname: '新人', profile: '旅人' }, { name: '魔法使い', nickname: '', profile: '' }];
+  context.$dataSystem = { variables: [''], switches: [''], terms: { params: ['最大HP', '最大MP'] } };
+  assert.deepStrictEqual({ ...context.Cheat_Menu.all_names() }, {
+    'Actors||1': '勇者', 'Actors||2': '魔法使い', 'Nicknames||1': '新人', 'Profiles||1': '旅人', 'Params||0': '最大HP', 'Params||1': '最大MP',
+  });
+  files['/game/cheat_names.json'] = JSON.stringify({ entries: { 'Actors||1': { translation: 'Hero' }, 'Params||0': { translation: 'Max HP' } } });
+  assert.strictEqual(context.Cheat_Menu.import_names(), 2);
+  assert.strictEqual(context.Cheat_Menu.shown_name('Actors||1', '勇者', '勇者'), 'Hero');
+  assert.strictEqual(context.Cheat_Menu.shown_name('Actors||1', 'Renamed', '勇者'), 'Renamed');
+});
+
+test('export splits into parts, import reads all of them, and old parts are cleared', () => {
+  const files = {};
+  const Cheat_Menu = loadGameNames(files);
+  const parts = () => Object.keys(files).filter((file) => file.includes('cheat_names')).sort();
+  assert.strictEqual(Cheat_Menu.export_names(2), 3);
+  assert.deepStrictEqual(parts(), ['/game/cheat_names_1.json', '/game/cheat_names_2.json']);
+  const second = JSON.parse(files['/game/cheat_names_2.json']);
+  second.entries['Teleport||1'].translation = 'Harbor';
+  files['/game/cheat_names_2.json'] = JSON.stringify(second);
+  assert.strictEqual(Cheat_Menu.import_names(), 1);
+  Cheat_Menu.export_names(0);
+  assert.deepStrictEqual(parts(), ['/game/cheat_names.json']);
+  assert.strictEqual(JSON.parse(files['/game/cheat_names.json']).entries['Teleport||1'].translation, 'Harbor');
 });
