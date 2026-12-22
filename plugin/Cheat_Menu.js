@@ -637,16 +637,18 @@ Cheat_Menu.item_page = function(data_name, give, owned) {
 
 Cheat_Menu.pages = [
 	{name: "Pinned", build: function(body, header) { Cheat_Menu.build_pinned(body, header); }},
-	{name: "God Mode", build: function(body) {
+	{name: "Player", build: function(body, header) {
+		Cheat_Menu.amount_choices(header);
+		Cheat_Menu.stepper(Cheat_Menu.row(body, "Gold"), function() { return $gameParty._gold; }, function(direction) {
+			Cheat_Menu.give_gold(direction * Cheat_Menu.amount());
+		});
+		Cheat_Menu.toggle(Cheat_Menu.row(body, "No clip", "noclip"), function() { return $gamePlayer._through; }, function() {
+			$gamePlayer._through = !$gamePlayer._through;
+		});
 		Cheat_Menu.actors().forEach(function(actor) {
-			Cheat_Menu.toggle(Cheat_Menu.row(body, actor.name(), actor.actorId()), function() { return actor.god_mode; }, function() {
+			Cheat_Menu.toggle(Cheat_Menu.row(body, "God mode: " + actor.name(), actor.actorId()), function() { return actor.god_mode; }, function() {
 				(actor.god_mode ? Cheat_Menu.god_mode_off : Cheat_Menu.god_mode)(actor);
 			});
-		});
-	}},
-	{name: "No Clip", build: function(body) {
-		Cheat_Menu.toggle(Cheat_Menu.row(body, "Walk through walls"), function() { return $gamePlayer._through; }, function() {
-			$gamePlayer._through = !$gamePlayer._through;
 		});
 	}},
 	{name: "Speed", build: function(body) {
@@ -673,12 +675,6 @@ Cheat_Menu.pages = [
 			[0, 1].forEach(function(hp) {
 				Cheat_Menu.button(controls, String(hp), function() { Cheat_Menu.set_enemy_hp(hp, target[1]); });
 			});
-		});
-	}},
-	{name: "Gold", build: function(body, header) {
-		Cheat_Menu.amount_choices(header);
-		Cheat_Menu.stepper(Cheat_Menu.row(body, "Gold"), function() { return $gameParty._gold; }, function(direction) {
-			Cheat_Menu.give_gold(direction * Cheat_Menu.amount());
 		});
 	}},
 	{name: "Items", build: Cheat_Menu.item_page("$dataItems", function(id, amount) { Cheat_Menu.give_item(id, amount); }, "_items")},
