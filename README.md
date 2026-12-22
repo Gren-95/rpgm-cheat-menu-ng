@@ -5,9 +5,8 @@
 [![ci](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml/badge.svg)](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/Gren-95/rpgm-cheat-menu-ng)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Gren-95/rpgm-cheat-menu-ng/total)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases)
-[![license](https://img.shields.io/github/license/Gren-95/rpgm-cheat-menu-ng)](LICENSE)
 
-A cheat menu for RPG Maker MV and MZ games. Press `1` in game. Next generation of [RPGM_Cheat_Menu](https://github.com/Gren-95/RPGM_Cheat_Menu).
+A cheat menu for RPG Maker MV and MZ games. Press `1` in game. A rebuild of [emerladCoder's cheat menu](https://github.com/emerladCoder/RPG-Maker-MV-Cheat-Menu-Plugin).
 
 - God mode, no clip and movement speed
 - Gold, items, weapons and armors, with search
@@ -86,6 +85,6 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## License
+## Credits and license
 
-GPL-3.0, see [LICENSE](LICENSE).
+The original cheat menu is by [emerladCoder](https://github.com/emerladCoder). Their project states no license, so the GPL does not cover the plugin: see [NOTICE.md](NOTICE.md).
