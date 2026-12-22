@@ -1,10 +1,10 @@
-# rpgm-cheat-menu-ng
+# rpgm_cheat_menu_ng
 
 ![Cheat Menu NG: the menu open on its item list](docs/images/banner.png)
 
-[![ci](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml/badge.svg)](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/Gren-95/rpgm-cheat-menu-ng)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases/latest)
-[![downloads](https://img.shields.io/github/downloads/Gren-95/rpgm-cheat-menu-ng/total)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases)
+[![ci](https://github.com/Gren-95/rpgm_cheat_menu_ng/actions/workflows/ci.yml/badge.svg)](https://github.com/Gren-95/rpgm_cheat_menu_ng/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/Gren-95/rpgm_cheat_menu_ng)](https://github.com/Gren-95/rpgm_cheat_menu_ng/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/Gren-95/rpgm_cheat_menu_ng/total)](https://github.com/Gren-95/rpgm_cheat_menu_ng/releases)
 
 A cheat menu for RPG Maker MV and MZ games. Press `1` in game. A rebuild of [emerladCoder's cheat menu](https://github.com/emerladCoder/RPG-Maker-MV-Cheat-Menu-Plugin).
 
@@ -31,34 +31,34 @@ Open a terminal in the game folder and run one of these. They download the lates
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Gren-95/rpgm_cheat_menu_ng/main/install.ps1 | iex
 ```
 
 Linux and macOS (needs Node.js 18 or newer):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm_cheat_menu_ng/main/install.sh | sh
 ```
 
 To remove the menu:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.ps1))) uninstall
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Gren-95/rpgm_cheat_menu_ng/main/install.ps1))) uninstall
 ```
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.sh | sh -s -- uninstall
+curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm_cheat_menu_ng/main/install.sh | sh -s -- uninstall
 ```
 
 These run a script from the internet. You can read [install.ps1](install.ps1) and [install.sh](install.sh) first.
 
 ### In the browser
 
-Open the [web installer](https://gren-95.github.io/rpgm-cheat-menu-ng/) in Chrome or Edge, choose the game folder and watch it install. The files are edited on your computer, nothing is uploaded.
+Open the [web installer](https://gren-95.github.io/rpgm_cheat_menu_ng/) in Chrome or Edge, choose the game folder and watch it install. The files are edited on your computer, nothing is uploaded.
 
 ### Windows
 
-Download `rpgm-cheat-menu-ng.exe` from [Releases](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases). Put it in the game folder and double click it, or drag the game folder onto it. No Node.js needed. The exe is not signed, so Windows may warn before running it.
+Download `rpgm-cheat-menu-ng.exe` from [Releases](https://github.com/Gren-95/rpgm_cheat_menu_ng/releases). Put it in the game folder and double click it, or drag the game folder onto it. No Node.js needed. The exe is not signed, so Windows may warn before running it.
 
 ### Linux and macOS
 

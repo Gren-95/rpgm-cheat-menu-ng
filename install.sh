@@ -1,13 +1,13 @@
 #!/bin/sh
 # Installs the cheat menu from the latest release into a game folder (default: the current one).
-#   curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm_cheat_menu_ng/main/install.sh | sh
 #   ... | sh -s -- uninstall
 #   ... | sh -s -- install "/path/to/game"
 
 # wrapped in a function so that a cut off download runs nothing
 main() {
     set -eu
-    repo="https://github.com/Gren-95/rpgm-cheat-menu-ng"
+    repo="https://github.com/Gren-95/rpgm_cheat_menu_ng"
 
     if ! command -v node >/dev/null 2>&1; then
         echo "Node.js 18 or newer is required: https://nodejs.org" >&2
