@@ -60,3 +60,11 @@ test('install finds plugins.js in a nested game folder and ignores backup copies
   assert.strictEqual(content.match(/Cheat_Menu/g).length, 1);
   await fs.access(path.join(root, 'Outer/Game/www/js/plugins/Cheat_Menu.js'));
 });
+
+test('install leaves empty arrays inside plugin settings alone', async () => {
+  const before = 'var $plugins =\n[\n{"name":"A","parameters":{"list":"[]"}}\n];\n';
+  const root = await makeGame('js/plugins.js', before);
+  await installCheatMenu(root);
+  const content = await fs.readFile(path.join(root, 'js/plugins.js'), 'utf8');
+  assert.ok(content.startsWith('var $plugins =\n[\n{"name":"A","parameters":{"list":"[]"}},\n{"name":"Cheat_Menu"'));
+});
