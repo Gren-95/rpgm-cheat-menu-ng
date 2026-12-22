@@ -1,59 +1,84 @@
-#cheat_menu{
+#cheat_menu {
+	--panel: #1b2030;
+	--line: #343c55;
+	--text: #eef0f6;
+	--muted: #9aa3bd;
+	--accent: #f2b84b;
+	--on: #6fd08c;
+
 	position: absolute;
-	width: 280px;
-	height: 100px;
 	z-index: 1000;
-	background-color: #000000;
-	color: #ffffff;
-	opacity: 0.75;
+	width: 320px;
+	table-layout: fixed;
+	border-collapse: collapse;
+	border: 2px solid var(--line);
+	outline: 1px solid #000;
+	background: rgba(27, 32, 48, 0.95);
+	color: var(--text);
+	font: 14px/1.3 system-ui, sans-serif;
+	text-align: left;
+	user-select: none;
+}
+
+#cheat_menu.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+#cheat_menu.top_left { left: 8px; top: 8px; }
+#cheat_menu.top_right { right: 8px; top: 8px; }
+#cheat_menu.bottom_right { right: 8px; bottom: 8px; }
+#cheat_menu.bottom_left { left: 8px; bottom: 8px; }
+
+#cheat_menu td { padding: 6px 10px; overflow-wrap: anywhere; }
+
+/* column widths come from the header, which is always the first row */
+#cheat_menu .header td:not(.text) { width: 54px; }
+
+#cheat_menu .header td {
+	padding-top: 9px;
+	padding-bottom: 9px;
+	border-bottom: 2px solid var(--accent);
+	font-weight: 700;
+	font-size: 16px;
+}
+
+#cheat_menu .title td {
+	padding-top: 10px;
+	padding-bottom: 2px;
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+#cheat_menu .header .text,
+#cheat_menu .selector .text { text-align: center; }
+
+#cheat_menu .next { text-align: right; }
+
+#cheat_menu .previous,
+#cheat_menu .next { white-space: nowrap; color: var(--muted); }
+
+#cheat_menu .content div { display: flex; justify-content: space-between; gap: 10px; }
+
+#cheat_menu .action { font-weight: 600; text-align: right; }
+
+#cheat_menu .cheat,
+#cheat_menu .button { cursor: pointer; }
+
+#cheat_menu .cheat:hover,
+#cheat_menu .button:hover { background: var(--line); color: var(--text); }
+
+#cheat_menu kbd {
+	display: inline-block;
+	min-width: 18px;
+	box-sizing: border-box;
+	padding: 0 4px;
+	border: 1px solid #5a6384;
+	border-bottom-width: 3px;
+	border-radius: 4px;
+	background: var(--panel);
+	color: var(--accent);
+	font: 700 12px/16px system-ui, sans-serif;
 	text-align: center;
-	padding: 10px;
 }
 
-#cheat_menu_text{
-	position: absolute;
-	width: 300px;
-	z-index: 1001;
-	background-color: transparent;
-	color: #ffffff;
-	opacity: 1;
-	text-align: center;
-	padding: 10px;
-
-	border-spacing: 0; 
-}
-
-.scroll_selector_row {
-	width: 100%;
-	text-align: center;
-}
-
-.scroll_selector_buttons:hover {
-	color: #ff0000;
-	text-shadow: 0 0 5px #ff0000;
-}
-
-.cheat_menu_buttons:hover {
-	color: #ff0000;
-	text-shadow: 0 0 5px #ff0000;
-}
-
-.cheat_menu_cell {
-	border-bottom: 1px solid #6f6f6f;
-	max-width: 100px;
-	width: 100px;
-
-	font-weight: normal;
-	font-size: 15px;
-	padding-top: 5px;
-	padding-bottom: 5px;
-}
-
-.cheat_menu_cell_title {
-	max-width: 100px;
-	width: 100px;
-	font-weight: bold;
-	font-size: 20px;
-	padding-top: 8px;
-	padding-bottom: 5px;
-}
+#cheat_menu .value { color: var(--accent); font-weight: 600; }
+#cheat_menu .on { color: var(--on); }
+#cheat_menu .off { color: var(--muted); }

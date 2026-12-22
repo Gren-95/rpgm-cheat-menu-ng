@@ -327,21 +327,9 @@ Cheat_Menu.teleport = function(map_id, x_pos, y_pos) {
 // Cheat Menu overlay
 /////////////////////////////////////////////////
 
-// HTML elements and some CSS for positioning
-//	other css in in CSS file attached
-Cheat_Menu.overlay_box = document.createElement('div');
-Cheat_Menu.overlay_box.id = "cheat_menu";
-Cheat_Menu.overlay_box.style.left = "5px";
-Cheat_Menu.overlay_box.style.top = "5px";
-Cheat_Menu.overlay_box.style.right = "";
-Cheat_Menu.overlay_box.style.bottom = "";
-
+// the menu is a single table, styled in the CSS file
 Cheat_Menu.overlay = document.createElement('table');
-Cheat_Menu.overlay.id = "cheat_menu_text";
-Cheat_Menu.overlay.style.left = "5px";
-Cheat_Menu.overlay.style.top = "5px";
-Cheat_Menu.overlay.style.right = "";
-Cheat_Menu.overlay.style.bottom = "";
+Cheat_Menu.overlay.id = "cheat_menu";
 
 
 // Attach other css for styling
@@ -352,192 +340,76 @@ Cheat_Menu.style_css.href = "js/plugins/Cheat_Menu.css";
 document.head.appendChild(Cheat_Menu.style_css);
 
 
-// keep menu in correct location
-Cheat_Menu.position_menu = function(event) {
-	//middle of screen
-	if (Cheat_Menu.position == 0) {
-		Cheat_Menu.overlay_box.style.left = "" + (window.innerWidth / 2) + "px";
-		Cheat_Menu.overlay_box.style.top = "" + (window.innerHeight / 2) + "px";
-		Cheat_Menu.overlay_box.style.right = "";
-		Cheat_Menu.overlay_box.style.bottom = "";
+// screen corners (and center) the menu can be moved to
+Cheat_Menu.position_classes = ["center", "top_left", "top_right", "bottom_right", "bottom_left"];
 
-		Cheat_Menu.overlay_box.style.marginLeft = "-110px";
-		Cheat_Menu.overlay_box.style.marginTop = "-50px";
-
-		Cheat_Menu.overlay.style.left = "" + (window.innerWidth / 2) + "px";
-		Cheat_Menu.overlay.style.top = "" + (window.innerHeight / 2) + "px";
-		Cheat_Menu.overlay.style.right = "";
-		Cheat_Menu.overlay.style.bottom = "";
-
-		Cheat_Menu.overlay.style.marginLeft = "-110px";
-		Cheat_Menu.overlay.style.marginTop = "-50px";
-	}
-	// top left corner
-	else if (Cheat_Menu.position == 1) {
-		Cheat_Menu.overlay_box.style.left = "5px";
-		Cheat_Menu.overlay_box.style.top = "5px";
-		Cheat_Menu.overlay_box.style.right = "";
-		Cheat_Menu.overlay_box.style.bottom = "";
-
-		Cheat_Menu.overlay_box.style.marginLeft = "";
-		Cheat_Menu.overlay_box.style.marginTop = "";
-
-		Cheat_Menu.overlay.style.left = "5px";
-		Cheat_Menu.overlay.style.top = "5px";
-		Cheat_Menu.overlay.style.right = "";
-		Cheat_Menu.overlay.style.bottom = "";
-
-		Cheat_Menu.overlay.style.marginLeft = "";
-		Cheat_Menu.overlay.style.marginTop = "";
-	}
-	// top right corner
-	else if (Cheat_Menu.position == 2) {
-		Cheat_Menu.overlay_box.style.left = "";
-		Cheat_Menu.overlay_box.style.top = "5px";
-		Cheat_Menu.overlay_box.style.right = "5px";
-		Cheat_Menu.overlay_box.style.bottom = "";
-
-		Cheat_Menu.overlay_box.style.marginLeft = "";
-		Cheat_Menu.overlay_box.style.marginTop = "";
-
-		Cheat_Menu.overlay.style.left = "";
-		Cheat_Menu.overlay.style.top = "5px";
-		Cheat_Menu.overlay.style.right = "-15px";
-		Cheat_Menu.overlay.style.bottom = "";
-
-		Cheat_Menu.overlay.style.marginLeft = "";
-		Cheat_Menu.overlay.style.marginTop = "";
-	}
-	// bottom right corner
-	else if (Cheat_Menu.position == 3) {
-		Cheat_Menu.overlay_box.style.left = "";
-		Cheat_Menu.overlay_box.style.top = "";
-		Cheat_Menu.overlay_box.style.right = "5px";
-		Cheat_Menu.overlay_box.style.bottom = "5px";
-
-		Cheat_Menu.overlay_box.style.marginLeft = "";
-		Cheat_Menu.overlay_box.style.marginTop = "";
-
-		Cheat_Menu.overlay.style.left = "";
-		Cheat_Menu.overlay.style.top = "";
-		Cheat_Menu.overlay.style.right = "-15px";
-		Cheat_Menu.overlay.style.bottom = "5px";
-
-		Cheat_Menu.overlay.style.marginLeft = "";
-		Cheat_Menu.overlay.style.marginTop = "";
-	}
-	// bottom left corner
-	else if (Cheat_Menu.position == 4) {
-		Cheat_Menu.overlay_box.style.left = "5px";
-		Cheat_Menu.overlay_box.style.top = "";
-		Cheat_Menu.overlay_box.style.right = "";
-		Cheat_Menu.overlay_box.style.bottom = "5px";
-
-		Cheat_Menu.overlay_box.style.marginLeft = "";
-		Cheat_Menu.overlay_box.style.marginTop = "";
-
-		Cheat_Menu.overlay.style.left = "5px";
-		Cheat_Menu.overlay.style.top = "";
-		Cheat_Menu.overlay.style.right = "";
-		Cheat_Menu.overlay.style.bottom = "5px";
-
-		Cheat_Menu.overlay.style.marginLeft = "";
-		Cheat_Menu.overlay.style.marginTop = "";
-	}
-	
-	// adjust background box size to match contents
-	var height = 20;
-	for (var i = 0; i < Cheat_Menu.overlay.children.length; i++) {
-		height += Cheat_Menu.overlay.children[i].scrollHeight;
-	}
-	Cheat_Menu.overlay_box.style.height = "" + height + "px";
+Cheat_Menu.position_menu = function() {
+	Cheat_Menu.overlay.className = Cheat_Menu.position_classes[Cheat_Menu.position];
 };
 
 /////////////////////////////////////////////////
 // Menu item types
 /////////////////////////////////////////////////
 
-// insert row with buttons to scroll left and right for some context
-//	appears as:
-//	<-[key1] text [key2]->
-//	scrolling is handled by scroll_left_handler and scroll_right_handler functions
-//	text: string 
-//	key1,key2: key mapping
-//	scroll_handler: single function that handles the left and right scroll arguments should be (direction, event)
-Cheat_Menu.append_scroll_selector = function(text, key1, key2, scroll_handler) {
-	var scroll_selector = Cheat_Menu.overlay.insertRow();
-	scroll_selector.className = "scroll_selector_row";
+Cheat_Menu.keycap = function(key) {
+	return "<kbd>" + key + "</kbd>";
+};
 
-	var scroll_left_button = scroll_selector.insertCell();
-	scroll_left_button.className = "scroll_selector_buttons cheat_menu_cell";
+Cheat_Menu.value_text = function(value) {
+	return "<span class='value'>" + value + "</span>";
+};
 
-	
-	var scroll_text = scroll_selector.insertCell();
-	scroll_text.className = "cheat_menu_cell";
+Cheat_Menu.state_text = function(is_on, label) {
+	return "<span class='" + (is_on ? "on" : "off") + "'>" + label + "</span>";
+};
 
-	var scroll_right_button = scroll_selector.insertCell();
-	scroll_right_button.className = "scroll_selector_buttons cheat_menu_cell";
-	
-	scroll_left_button.innerHTML = "←[" + key1 + "]";
-	scroll_text.innerHTML = text;
-	scroll_right_button.innerHTML =  "[" + key2 + "]→";
+Cheat_Menu.append_cell = function(row, class_name, html) {
+	var cell = row.insertCell();
+	cell.className = class_name;
+	cell.innerHTML = html;
+	return cell;
+};
 
-	scroll_left_button.addEventListener('mousedown', scroll_handler.bind(null, "left"));
-	scroll_right_button.addEventListener('mousedown', scroll_handler.bind(null, "right"));
+// row with a previous and a next button around a text
+//	scroll_handler: single function that handles both directions, arguments are (direction, event)
+Cheat_Menu.append_scroll_selector = function(text, key1, key2, scroll_handler, row_class) {
+	var row = Cheat_Menu.overlay.insertRow();
+	row.className = row_class || "selector";
+
+	var previous = Cheat_Menu.append_cell(row, "button previous", Cheat_Menu.keycap(key1) + " \u2039");
+	Cheat_Menu.append_cell(row, "text", text);
+	var next = Cheat_Menu.append_cell(row, "button next", "\u203a " + Cheat_Menu.keycap(key2));
+
+	previous.addEventListener('mousedown', scroll_handler.bind(null, "left"));
+	next.addEventListener('mousedown', scroll_handler.bind(null, "right"));
 
 	Cheat_Menu.key_listeners[key1] = scroll_handler.bind(null, "left");
 	Cheat_Menu.key_listeners[key2] = scroll_handler.bind(null, "right");
 };
 
-// Insert a title row
-//	A row in the menu that is just text
-//	title: string
+// section heading
 Cheat_Menu.append_title = function(title) {
-	var title_row = Cheat_Menu.overlay.insertRow();
-	var temp = title_row.insertCell()
-	temp.className = "cheat_menu_cell_title";
-	var title_text = title_row.insertCell();
-	title_text.className = "cheat_menu_cell_title";
-	temp = title_row.insertCell()
-	temp.className = "cheat_menu_cell_title";
-	title_text.innerHTML = title;
+	var row = Cheat_Menu.overlay.insertRow();
+	row.className = "title";
+	Cheat_Menu.append_cell(row, "text", title).colSpan = 3;
 };
 
-// Insert a desciption row
-//	A row in the menu that is just text (smaller than title)
-//	text: string
+// line of plain information
 Cheat_Menu.append_description = function(text) {
-	var title_row = Cheat_Menu.overlay.insertRow();
-	var temp = title_row.insertCell()
-	temp.className = "cheat_menu_cell";
-	var title_text = title_row.insertCell();
-	title_text.className = "cheat_menu_cell";
-	temp = title_row.insertCell()
-	temp.className = "cheat_menu_cell";
-	title_text.innerHTML = text;
+	var row = Cheat_Menu.overlay.insertRow();
+	row.className = "description";
+	Cheat_Menu.append_cell(row, "text", text).colSpan = 3;
 };
 
-// Append a cheat with some handler to activate
-//	Appears as:
-//	cheat text	status text[key]
-//	cheat_text: string
-//	status_text: string 
-//	key: key mapping
-//	click_handler: function
+// clickable cheat: label on the left, status and key on the right
 Cheat_Menu.append_cheat = function(cheat_text, status_text, key, click_handler) {
-	var cheat_row = Cheat_Menu.overlay.insertRow();
+	var row = Cheat_Menu.overlay.insertRow();
+	row.className = "cheat";
 
-	var cheat_title = cheat_row.insertCell();
-	cheat_title.className = "cheat_menu_cell"
-	var temp = cheat_row.insertCell()
-	temp.className = "cheat_menu_cell";
-	var cheat = cheat_row.insertCell();
-	cheat.className = "cheat_menu_buttons cheat_menu_cell";
+	var content = "<div><span>" + cheat_text + "</span><span class='action'>" + status_text + " " + Cheat_Menu.keycap(key) + "</span></div>";
+	Cheat_Menu.append_cell(row, "content", content).colSpan = 3;
 
-	cheat_title.innerHTML = cheat_text;
-	cheat.innerHTML = status_text + "[" + key + "]";
-
-	cheat.addEventListener('mousedown', click_handler);
+	row.addEventListener('mousedown', click_handler);
 	Cheat_Menu.key_listeners[key] = click_handler;
 };
 
@@ -568,8 +440,7 @@ Cheat_Menu.scroll_cheat = function(direction, event) {
 // Menu title with scroll options to go between menu, should be first
 //	append on each menu
 Cheat_Menu.append_cheat_title = function(cheat_name) {
-	Cheat_Menu.append_title("Cheat");
-	Cheat_Menu.append_scroll_selector(cheat_name, 2, 3, Cheat_Menu.scroll_cheat);
+	Cheat_Menu.append_scroll_selector(cheat_name, 2, 3, Cheat_Menu.scroll_cheat, "header");
 };
 
 // Left and right scrollers for handling switching selected actors
@@ -598,10 +469,10 @@ Cheat_Menu.append_actor_selection = function(key1, key2) {
 	var actor_name;
 
 	if ($gameActors._data[Cheat_Menu.cheat_selected_actor] && $gameActors._data[Cheat_Menu.cheat_selected_actor]._name) {
-		actor_name = "<font color='#0088ff'>" + $gameActors._data[Cheat_Menu.cheat_selected_actor]._name + "</font>";
+		actor_name = Cheat_Menu.value_text($gameActors._data[Cheat_Menu.cheat_selected_actor]._name);
 	}
 	else {
-		actor_name = "<font color='#ff0000'>NULL</font>";
+		actor_name = Cheat_Menu.state_text(false, "None");
 	}
 
 	Cheat_Menu.append_scroll_selector(actor_name, key1, key2, Cheat_Menu.scroll_actor);
@@ -626,10 +497,10 @@ Cheat_Menu.god_mode_toggle = function(event) {
 Cheat_Menu.append_godmode_status = function() {
 	var status_text;
 	if ($gameActors._data[Cheat_Menu.cheat_selected_actor] && $gameActors._data[Cheat_Menu.cheat_selected_actor].god_mode) {
-		status_text = "<font color='#00ff00'>on</font>";
+		status_text = Cheat_Menu.state_text(true, "On");
 	}
 	else {
-		status_text = "<font color='#ff0000'>off</font>";
+		status_text = Cheat_Menu.state_text(false, "Off");
 	}
 
 	Cheat_Menu.append_cheat("Status:", status_text, 6, Cheat_Menu.god_mode_toggle);
@@ -662,11 +533,11 @@ Cheat_Menu.enemy_hp_cheat_4 = function() {
 // Append the enemy hp cheats to the menu
 Cheat_Menu.append_enemy_cheats = function(key1, key2, key3, key4) {
 	Cheat_Menu.append_title("Alive");
-	Cheat_Menu.append_cheat("Enemy HP to 0", "Activate", key1, Cheat_Menu.enemy_hp_cheat_1);
-	Cheat_Menu.append_cheat("Enemy HP to 1", "Activate", key2, Cheat_Menu.enemy_hp_cheat_2);
+	Cheat_Menu.append_cheat("Enemy HP to 0", "Run", key1, Cheat_Menu.enemy_hp_cheat_1);
+	Cheat_Menu.append_cheat("Enemy HP to 1", "Run", key2, Cheat_Menu.enemy_hp_cheat_2);
 	Cheat_Menu.append_title("All");
-	Cheat_Menu.append_cheat("Enemy HP to 0", "Activate", key3, Cheat_Menu.enemy_hp_cheat_3);
-	Cheat_Menu.append_cheat("Enemy HP to 1", "Activate", key4, Cheat_Menu.enemy_hp_cheat_4);
+	Cheat_Menu.append_cheat("Enemy HP to 0", "Run", key3, Cheat_Menu.enemy_hp_cheat_3);
+	Cheat_Menu.append_cheat("Enemy HP to 1", "Run", key4, Cheat_Menu.enemy_hp_cheat_4);
 };
 
 // handler for the party hp cheat to 0 alive only
@@ -709,13 +580,13 @@ Cheat_Menu.party_hp_cheat_6 = function() {
 // append the party hp cheats
 Cheat_Menu.append_hp_cheats = function(key1, key2, key3, key4, key5, key6) {
 	Cheat_Menu.append_title("Alive");
-	Cheat_Menu.append_cheat("Party HP to 0", "Activate", key1, Cheat_Menu.party_hp_cheat_1);
-	Cheat_Menu.append_cheat("Party HP to 1", "Activate", key2, Cheat_Menu.party_hp_cheat_2);
-	Cheat_Menu.append_cheat("Party Full HP", "Activate", key3, Cheat_Menu.party_hp_cheat_3);
+	Cheat_Menu.append_cheat("Party HP to 0", "Run", key1, Cheat_Menu.party_hp_cheat_1);
+	Cheat_Menu.append_cheat("Party HP to 1", "Run", key2, Cheat_Menu.party_hp_cheat_2);
+	Cheat_Menu.append_cheat("Party Full HP", "Run", key3, Cheat_Menu.party_hp_cheat_3);
 	Cheat_Menu.append_title("All");
-	Cheat_Menu.append_cheat("Party HP to 0", "Activate", key4, Cheat_Menu.party_hp_cheat_4);
-	Cheat_Menu.append_cheat("Party HP to 1", "Activate", key5, Cheat_Menu.party_hp_cheat_5);
-	Cheat_Menu.append_cheat("Party Full HP", "Activate", key6, Cheat_Menu.party_hp_cheat_6);
+	Cheat_Menu.append_cheat("Party HP to 0", "Run", key4, Cheat_Menu.party_hp_cheat_4);
+	Cheat_Menu.append_cheat("Party HP to 1", "Run", key5, Cheat_Menu.party_hp_cheat_5);
+	Cheat_Menu.append_cheat("Party Full HP", "Run", key6, Cheat_Menu.party_hp_cheat_6);
 };
 
 // handler for the party mp cheat to 0 alive only
@@ -758,13 +629,13 @@ Cheat_Menu.party_mp_cheat_6 = function() {
 // append the party mp cheats
 Cheat_Menu.append_mp_cheats = function(key1, key2, key3, key4, key5, key6) {
 	Cheat_Menu.append_title("Alive");
-	Cheat_Menu.append_cheat("Party MP to 0", "Activate", key1, Cheat_Menu.party_mp_cheat_1);
-	Cheat_Menu.append_cheat("Party MP to 1", "Activate", key2, Cheat_Menu.party_mp_cheat_2);
-	Cheat_Menu.append_cheat("Party Full MP", "Activate", key3, Cheat_Menu.party_mp_cheat_3);
+	Cheat_Menu.append_cheat("Party MP to 0", "Run", key1, Cheat_Menu.party_mp_cheat_1);
+	Cheat_Menu.append_cheat("Party MP to 1", "Run", key2, Cheat_Menu.party_mp_cheat_2);
+	Cheat_Menu.append_cheat("Party Full MP", "Run", key3, Cheat_Menu.party_mp_cheat_3);
 	Cheat_Menu.append_title("All");
-	Cheat_Menu.append_cheat("Party MP to 0", "Activate", key4, Cheat_Menu.party_mp_cheat_4);
-	Cheat_Menu.append_cheat("Party MP to 1", "Activate", key5, Cheat_Menu.party_mp_cheat_5);
-	Cheat_Menu.append_cheat("Party Full MP", "Activate", key6, Cheat_Menu.party_mp_cheat_6);
+	Cheat_Menu.append_cheat("Party MP to 0", "Run", key4, Cheat_Menu.party_mp_cheat_4);
+	Cheat_Menu.append_cheat("Party MP to 1", "Run", key5, Cheat_Menu.party_mp_cheat_5);
+	Cheat_Menu.append_cheat("Party Full MP", "Run", key6, Cheat_Menu.party_mp_cheat_6);
 };
 
 // handler for the party tp cheat to 0 alive only
@@ -807,13 +678,13 @@ Cheat_Menu.party_tp_cheat_6 = function() {
 // append the party tp cheats
 Cheat_Menu.append_tp_cheats = function(key1, key2, key3, key4, key5, key6) {
 	Cheat_Menu.append_title("Alive");
-	Cheat_Menu.append_cheat("Party TP to 0", "Activate", key1, Cheat_Menu.party_tp_cheat_1);
-	Cheat_Menu.append_cheat("Party TP to 1", "Activate", key2, Cheat_Menu.party_tp_cheat_2);
-	Cheat_Menu.append_cheat("Party Full TP", "Activate", key3, Cheat_Menu.party_tp_cheat_3);
+	Cheat_Menu.append_cheat("Party TP to 0", "Run", key1, Cheat_Menu.party_tp_cheat_1);
+	Cheat_Menu.append_cheat("Party TP to 1", "Run", key2, Cheat_Menu.party_tp_cheat_2);
+	Cheat_Menu.append_cheat("Party Full TP", "Run", key3, Cheat_Menu.party_tp_cheat_3);
 	Cheat_Menu.append_title("All");
-	Cheat_Menu.append_cheat("Party TP to 0", "Activate", key4, Cheat_Menu.party_tp_cheat_4);
-	Cheat_Menu.append_cheat("Party TP to 1", "Activate", key5, Cheat_Menu.party_tp_cheat_5);
-	Cheat_Menu.append_cheat("Party Full TP", "Activate", key6, Cheat_Menu.party_tp_cheat_6);
+	Cheat_Menu.append_cheat("Party TP to 0", "Run", key4, Cheat_Menu.party_tp_cheat_4);
+	Cheat_Menu.append_cheat("Party TP to 1", "Run", key5, Cheat_Menu.party_tp_cheat_5);
+	Cheat_Menu.append_cheat("Party Full TP", "Run", key6, Cheat_Menu.party_tp_cheat_6);
 };
 
 // handler for the toggle no clip cheat
@@ -832,10 +703,10 @@ Cheat_Menu.toggle_no_clip_status = function(event) {
 Cheat_Menu.append_no_clip_status = function(key1) {
 	var status_text;
 	if ($gamePlayer._through) {
-		status_text = "<font color='#00ff00'>on</font>";
+		status_text = Cheat_Menu.state_text(true, "On");
 	}
 	else {
-		status_text = "<font color='#ff0000'>off</font>";
+		status_text = Cheat_Menu.state_text(false, "Off");
 	}
 
 	Cheat_Menu.append_cheat("Status:", status_text, key1, Cheat_Menu.toggle_no_clip_status);
@@ -865,7 +736,7 @@ Cheat_Menu.scroll_amount = function(direction, event) {
 Cheat_Menu.append_amount_selection = function(key1, key2) {
 	Cheat_Menu.append_title("Amount");
 
-	var current_amount = "<font color='#0088ff'>" + Cheat_Menu.amounts[Cheat_Menu.amount_index] + "</font>";
+	var current_amount = Cheat_Menu.value_text(Cheat_Menu.amounts[Cheat_Menu.amount_index]);
 	Cheat_Menu.append_scroll_selector(current_amount, key1, key2, Cheat_Menu.scroll_amount);
 };
 
@@ -893,7 +764,7 @@ Cheat_Menu.scroll_move_amount = function(direction, event) {
 Cheat_Menu.append_move_amount_selection = function(key1, key2) {
 	Cheat_Menu.append_title("Amount");
 
-	var current_amount = "<font color='#0088ff'>" + Cheat_Menu.move_amounts[Cheat_Menu.move_amount_index] + "</font>";
+	var current_amount = Cheat_Menu.value_text(Cheat_Menu.move_amounts[Cheat_Menu.move_amount_index]);
 	Cheat_Menu.append_scroll_selector(current_amount, key1, key2, Cheat_Menu.scroll_move_amount);
 };
 
@@ -913,7 +784,7 @@ Cheat_Menu.apply_current_exp = function(direction, event) {
 
 // append the exp cheat to the menu
 Cheat_Menu.append_exp_cheat = function(key1, key2) {
-	var current_exp = "NULL";
+	var current_exp = "None";
 	if ($gameActors._data[Cheat_Menu.cheat_selected_actor]) {
 		current_exp = $gameActors._data[Cheat_Menu.cheat_selected_actor].currentExp();
 	}
@@ -974,7 +845,7 @@ Cheat_Menu.append_stat_selection = function(key1, key2, key3, key4) {
 	}
 
 	Cheat_Menu.append_scroll_selector(stat_string, key1, key2, Cheat_Menu.scroll_stat);
-	var current_value = "NULL";
+	var current_value = "None";
 	if ($gameActors._data[Cheat_Menu.cheat_selected_actor] && $gameActors._data[Cheat_Menu.cheat_selected_actor]._paramPlus) {
 		current_value = $gameActors._data[Cheat_Menu.cheat_selected_actor]._paramPlus[Cheat_Menu.stat_selection];
 	}
@@ -1032,10 +903,10 @@ Cheat_Menu.append_speed_status = function(key1, key2, key3) {
 	Cheat_Menu.append_scroll_selector($gamePlayer._moveSpeed, key1, key2, Cheat_Menu.apply_speed_change);
 	var status_text;
 	if (!Cheat_Menu.speed_unlocked) {
-		status_text = "<font color='#00ff00'>false</font>";
+		status_text = Cheat_Menu.state_text(true, "False");
 	}
 	else {
-		status_text = "<font color='#ff0000'>true</font>";
+		status_text = Cheat_Menu.state_text(false, "True");
 	}
 	Cheat_Menu.append_cheat("Speed Unlocked", status_text, key3, Cheat_Menu.apply_speed_lock_toggle);
 };
@@ -1080,7 +951,7 @@ Cheat_Menu.append_item_selection = function(key1, key2, key3, key4) {
 		current_item = $dataItems[Cheat_Menu.item_selection].name;
 	}
 	else {
-		current_item = "NULL";
+		current_item = "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_item, key1, key2, Cheat_Menu.scroll_item);
@@ -1132,7 +1003,7 @@ Cheat_Menu.append_weapon_selection = function(key1, key2, key3, key4) {
 		current_weapon = $dataWeapons[Cheat_Menu.weapon_selection].name;
 	}
 	else {
-		current_weapon = "NULL";
+		current_weapon = "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_weapon, key1, key2, Cheat_Menu.scroll_weapon);
@@ -1184,7 +1055,7 @@ Cheat_Menu.append_armor_selection = function(key1, key2, key3, key4) {
 		current_armor = $dataArmors[Cheat_Menu.armor_selection].name;
 	}
 	else {
-		current_armor = "NULL";
+		current_armor = "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_armor, key1, key2, Cheat_Menu.scroll_armor);
@@ -1210,7 +1081,7 @@ Cheat_Menu.party_clear_states_cheat = function() {
 
 // append the party hp cheats
 Cheat_Menu.append_party_state = function(key1) {
-	Cheat_Menu.append_cheat("Clear Party States", "Activate", key1, Cheat_Menu.party_clear_states_cheat);
+	Cheat_Menu.append_cheat("Clear Party States", "Run", key1, Cheat_Menu.party_clear_states_cheat);
 };
 
 // append the clear actor state cheat to the menu
@@ -1268,11 +1139,11 @@ Cheat_Menu.append_variable_selection = function(key1, key2, key3, key4) {
 		current_variable = $dataSystem.variables[Cheat_Menu.variable_selection];
 	}
 	else {
-		current_variable = "NULL";
+		current_variable = "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_variable, key1, key2, Cheat_Menu.scroll_variable);
-	var current_variable_value = 'NULL';
+	var current_variable_value = 'None';
 	if ($gameVariables.value(Cheat_Menu.variable_selection) != undefined) {
 		current_variable_value = $gameVariables.value(Cheat_Menu.variable_selection);
 	}
@@ -1317,11 +1188,11 @@ Cheat_Menu.append_switch_selection = function(key1, key2, key3) {
 		current_switch = $dataSystem.switches[Cheat_Menu.switch_selection];
 	}
 	else {
-		current_switch = "NULL";
+		current_switch = "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_switch, key1, key2, Cheat_Menu.scroll_switch);
-	var current_switch_value = 'NULL';
+	var current_switch_value = 'None';
 	if ($gameSwitches.value(Cheat_Menu.switch_selection) != undefined) {
 		current_switch_value = $gameSwitches.value(Cheat_Menu.switch_selection);
 	}
@@ -1353,7 +1224,7 @@ Cheat_Menu.recall_position = function(pos_num, event) {
 // append the save/recall cheat to the menu
 Cheat_Menu.append_save_recall = function (key1, key2, key3, key4, key5, key6) {
 	
-	Cheat_Menu.append_title("Current Position: ");
+	Cheat_Menu.append_title("Current position");
 
 	if ($dataMapInfos[$gameMap.mapId()] && $dataMapInfos[$gameMap.mapId()].name) {
 		var current_map = "" + $gameMap.mapId() + ": " + $dataMapInfos[$gameMap.mapId()].name;
@@ -1363,7 +1234,7 @@ Cheat_Menu.append_save_recall = function (key1, key2, key3, key4, key5, key6) {
 		Cheat_Menu.append_description(map_pos);
 	}
 	else {
-		Cheat_Menu.append_description("NULL");
+		Cheat_Menu.append_description("None");
 	}
 
 	var cur_key = 1;
@@ -1378,13 +1249,13 @@ Cheat_Menu.append_save_recall = function (key1, key2, key3, key4, key5, key6) {
 				map_text += $dataMapInfos[Cheat_Menu.saved_positions[i].m].name;
 			}
 			else {
-				map_text += "NULL";
+				map_text += "None";
 			}
 			pos_text = "(" + Cheat_Menu.saved_positions[i].x + ", " + Cheat_Menu.saved_positions[i].y + ")";
 		} 
 		else {
-			map_text = "NULL";
-			pos_text = "NULL"
+			map_text = "None";
+			pos_text = "None"
 		}
 
 		Cheat_Menu.append_cheat("Save:", map_text, eval("key" + cur_key), Cheat_Menu.save_position.bind(null, i));
@@ -1467,7 +1338,7 @@ Cheat_Menu.append_teleport = function (key1, key2, key3, key4, key5, key6, key7)
 		current_map += $dataMapInfos[Cheat_Menu.teleport_location.m].name;
 	}
 	else {
-		current_map += "NULL";
+		current_map += "None";
 	}
 
 	Cheat_Menu.append_scroll_selector(current_map, key1, key2, Cheat_Menu.scroll_map_teleport_selection);
@@ -1476,7 +1347,7 @@ Cheat_Menu.append_teleport = function (key1, key2, key3, key4, key5, key6, key7)
 
 	Cheat_Menu.append_scroll_selector("Y: " + Cheat_Menu.teleport_location.y, key5, key6, Cheat_Menu.scroll_y_teleport_selection);
 
-	Cheat_Menu.append_cheat("Teleport", "Activate", key7, Cheat_Menu.teleport_current_location);
+	Cheat_Menu.append_cheat("Teleport", "Run", key7, Cheat_Menu.teleport_current_location);
 };
 
 
@@ -1697,7 +1568,6 @@ window.addEventListener("keydown", function(event) {
 			// open menu
 			if (!Cheat_Menu.cheat_menu_open) {
 				Cheat_Menu.cheat_menu_open = true;
-				document.body.appendChild(Cheat_Menu.overlay_box);
 				document.body.appendChild(Cheat_Menu.overlay);
 				Cheat_Menu.update_menu();
 				SoundManager.playSystemSound(1);
@@ -1705,7 +1575,6 @@ window.addEventListener("keydown", function(event) {
 			// close menu
 			else {
 				Cheat_Menu.cheat_menu_open = false;
-				Cheat_Menu.overlay_box.remove();
 				Cheat_Menu.overlay.remove();
 				SoundManager.playSystemSound(2);
 			}
@@ -1746,7 +1615,6 @@ Cheat_Menu.initialize = function() {
 	Cheat_Menu.initialized = false;
 	Cheat_Menu.cheat_menu_open = false;
 	Cheat_Menu.speed_initialized = false;
-	Cheat_Menu.overlay_box.remove();
 	Cheat_Menu.overlay.remove();
 
 
