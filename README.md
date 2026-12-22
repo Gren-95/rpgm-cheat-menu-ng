@@ -4,11 +4,19 @@ Cheat menu for RPG Maker MV games. Next generation of [RPGM_Cheat_Menu](https://
 
 ## Install into a game
 
-Needs Node.js 18 or newer. No other dependencies.
+### Windows
+
+Download `rpgm-cheat-menu-ng.exe` from [Releases](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases). Put it in the game folder and double click it, or drag the game folder onto it. No Node.js needed. The exe is not signed, so Windows may warn before running it.
+
+To remove the menu, run `rpgm-cheat-menu-ng.exe uninstall` in a terminal in the game folder.
+
+### Linux and macOS
+
+Needs Node.js 18 or newer. Clone the repo, then:
 
 ```bash
-node bin/cli.js install "/path/to/game"
-node bin/cli.js uninstall "/path/to/game"
+./cheat-menu.sh install "/path/to/game"
+./cheat-menu.sh uninstall "/path/to/game"
 ```
 
 The installer copies the plugin into the game and registers it in `plugins.js`, keeping the original as `plugins.js.bak`.
@@ -29,6 +37,7 @@ Everything else is clicked. Typed values (variables, names, teleport target) are
 
 ```bash
 npm test
+./scripts/build-exe.sh   # needs Bun, writes dist/rpgm-cheat-menu-ng.exe
 ```
 
 ## License
