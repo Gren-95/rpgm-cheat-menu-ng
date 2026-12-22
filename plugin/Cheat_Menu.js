@@ -495,6 +495,23 @@ Cheat_Menu.translate_url = function(text) {
 	return "https://translate.google.com/?sl=auto&tl=en&op=translate&text=" + encodeURIComponent(text);
 };
 
+// a tile with a Chinese character overlapped by a tile with an A, drawn with the text color
+Cheat_Menu.translate_icon = function(parent) {
+	var add = function(owner, tag, attributes) {
+		var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+		for (var name in attributes) {
+			node.setAttribute(name, attributes[name]);
+		}
+		owner.appendChild(node);
+		return node;
+	};
+	var svg = add(parent, "svg", {viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"});
+	add(svg, "path", {d: "M10 17H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"});
+	add(svg, "path", {d: "M5 7h7M8.500 5.500V7M11 7c-1 3-3 5-6 6M6.500 9c1 2 2.500 3 4 4"});
+	add(svg, "rect", {x: 11, y: 9, width: 11, height: 13, rx: 2});
+	add(svg, "path", {d: "M13.500 19l3-7 3 7M14.700 16.500h3.600"});
+};
+
 // shows the translated name over the original, with buttons to copy, translate and rename
 Cheat_Menu.name_tools = function(row, original) {
 	var label = row.querySelector(".label");
@@ -521,8 +538,10 @@ Cheat_Menu.name_tools = function(row, original) {
 
 	// opening the player's own browser needs the desktop game
 	if (typeof require == "function") {
-		var translate = Cheat_Menu.element("button", "", "GT", tools);
+		var translate = Cheat_Menu.element("button", "translate", "", tools);
 		translate.title = "Open in Google Translate";
+		translate.setAttribute("aria-label", translate.title);
+		Cheat_Menu.translate_icon(translate);
 		translate.addEventListener("click", function() {
 			require("nw.gui").Shell.openExternal(Cheat_Menu.translate_url(original));
 		});

@@ -133,3 +133,4 @@
 #cheat_menu .tools button { padding: 1px 4px; font-size: 11px; }
 #cheat_menu .row .controls input[type="text"] { width: 84px; }
 #cheat_menu input.rename { width: 100%; }
+#cheat_menu .tools .translate { display: flex; align-items: center; }
