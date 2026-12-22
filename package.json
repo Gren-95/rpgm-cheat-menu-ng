@@ -1,0 +1,9 @@
+{
+  "name": "rpgm-cheat-menu-ng",
+  "version": "0.1.0",
+  "description": "Next generation cheat menu for RPG Maker games",
+  "license": "GPL-3.0-only",
+  "bin": { "rpgm-cheat-menu-ng": "bin/cli.js" },
+  "scripts": { "test": "node --test tests/*.test.js" },
+  "engines": { "node": ">=18" }
+}
