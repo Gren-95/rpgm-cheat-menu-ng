@@ -14,7 +14,7 @@ A cheat menu for RPG Maker MV and MZ games. Press `1` in game. A rebuild of [eme
 - Variables and switches, including typed text values
 - Teleport to any map, with three saved positions
 - Translate names yourself: open it in Google Translate with the translate icon (or copy it), then type your own name with the pencil. Saved in `cheat_translations.json` in the game folder, and search finds both
-- Translate in bulk: on the Translations page, export all names to `cheat_names.json`, have an AI fill in the translations, then import the file
+- Translate in bulk: on the Translations page, export all names (including characters and stats) to `cheat_names.json`, have an AI fill in the translations, then import the file. For an AI with a small context, pick 50, 100 or 200 names per file and do the `cheat_names_1.json`, `_2` and so on one at a time
 - Pin any row with the star and use it from the Pinned page. Pins are kept in `cheat_pins.json` in the game folder
 - Notes saved to `notes.txt` in the game folder, with Markdown preview (desktop games)
 
@@ -85,7 +85,7 @@ Any of these also removes a menu installed by one of the others.
 
 By hand: delete `Cheat_Menu.js` and `Cheat_Menu.css` from the game's `js/plugins` folder (`www/js/plugins` in many MV games), then delete the `Cheat_Menu` line from `js/plugins.js`. `plugins.js.bak` is the file as it was before the first install; copy it back only if the game has not been updated since.
 
-Your `notes.txt`, `cheat_pins.json`, `cheat_translations.json` and `cheat_names.json` are kept. Removing the menu does not undo cheats already stored in your save files, such as added gold or items. Copy your saves first if you may want to go back.
+Your `notes.txt`, `cheat_pins.json`, `cheat_translations.json` and `cheat_names*.json` are kept. Removing the menu does not undo cheats already stored in your save files, such as added gold or items. Copy your saves first if you may want to go back.
 
 ## In game
 

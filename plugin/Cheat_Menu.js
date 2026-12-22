@@ -499,48 +499,88 @@ Cheat_Menu.all_names = function() {
 	add("Variables", named($dataSystem.variables));
 	add("Switches", named($dataSystem.switches));
 	add("Teleport", Cheat_Menu.entries($dataMapInfos));
+	var actor_field = function(field) {
+		return Cheat_Menu.entries($dataActors.map(function(actor) { return actor && {name: actor[field]}; }));
+	};
+	add("Actors", actor_field("name"));
+	add("Nicknames", actor_field("nickname"));
+	add("Profiles", actor_field("profile"));
+	add("Params", named($dataSystem.terms.params));
 	return names;
 };
 
-// the exchange file; an absent one reads as empty, a broken one throws
-Cheat_Menu.read_names_file = function() {
-	try {
-		return JSON.parse(require("fs").readFileSync(Cheat_Menu.store_path("cheat_names.json"), "utf8")).entries;
-	}
-	catch (error) {
-		if (error.code != "ENOENT") {
+// names per exported file, 0 for everything in one
+Cheat_Menu.part_sizes = [0, 50, 100, 200];
+Cheat_Menu.part_size_index = 0;
+
+// the exchange file and its numbered parts
+Cheat_Menu.names_files = function() {
+	var folder = require("path").dirname(Cheat_Menu.store_path("cheat_names.json"));
+	return require("fs").readdirSync(folder).filter(function(name) {
+		return /^cheat_names(_\d+)?\.json$/.test(name);
+	});
+};
+
+// entries of all the files together; a broken file throws
+Cheat_Menu.read_names_files = function() {
+	var entries = {};
+	Cheat_Menu.names_files().forEach(function(name) {
+		var part;
+		try {
+			part = JSON.parse(require("fs").readFileSync(Cheat_Menu.store_path(name), "utf8")).entries;
+		}
+		catch (error) {
+			error.message = name + ": " + error.message;
 			throw error;
 		}
-		return {};
-	}
+		Object.keys(part).forEach(function(key) {
+			if (!entries[key] || part[key].translation) {
+				entries[key] = part[key];
+			}
+		});
+	});
+	return entries;
 };
 
 // returns how many names were written
-Cheat_Menu.export_names = function() {
-	var filled = Cheat_Menu.read_names_file();
+Cheat_Menu.export_names = function(part_size) {
+	var filled = Cheat_Menu.read_names_files();
+	var old_files = Cheat_Menu.names_files();
 	var names = Cheat_Menu.all_names();
-	var entries = {};
-	Object.keys(names).forEach(function(key) {
-		// keep translations that are in the file but not imported yet
-		var pending = filled[key] ? filled[key].translation : "";
-		entries[key] = {original: names[key], translation: pending || Cheat_Menu.translation(key)};
+	var keys = Object.keys(names);
+	var size = part_size || keys.length || 1;
+	var written = [];
+	for (var start = 0; start < keys.length; start += size) {
+		var entries = {};
+		keys.slice(start, start + size).forEach(function(key) {
+			// keep translations that are in a file but not imported yet
+			var pending = filled[key] ? filled[key].translation : "";
+			entries[key] = {original: names[key], translation: pending || Cheat_Menu.translation(key)};
+		});
+		var file = {
+			instructions: "Put an English translation of each original into its translation field. Do not change the keys or originals. Return the whole file as valid JSON.",
+			entries: entries
+		};
+		var name = part_size ? "cheat_names_" + (written.length + 1) + ".json" : "cheat_names.json";
+		require("fs").writeFileSync(Cheat_Menu.store_path(name), JSON.stringify(file, null, 1), "utf8");
+		written.push(name);
+	}
+	old_files.forEach(function(name) {
+		if (written.indexOf(name) == -1) {
+			require("fs").unlinkSync(Cheat_Menu.store_path(name));
+		}
 	});
-	var file = {
-		instructions: "Put an English translation of each original into its translation field. Do not change the keys or originals. Return the whole file as valid JSON.",
-		entries: entries
-	};
-	require("fs").writeFileSync(Cheat_Menu.store_path("cheat_names.json"), JSON.stringify(file, null, 1), "utf8");
-	return Object.keys(entries).length;
+	return keys.length;
 };
 
 // returns how many translations were taken over
 Cheat_Menu.import_names = function() {
-	var entries = Cheat_Menu.read_names_file();
+	var entries = Cheat_Menu.read_names_files();
 	var store = Cheat_Menu.load_store("cheat_translations.json", {});
 	var count = 0;
 	Object.keys(entries).forEach(function(key) {
 		var text = entries[key].translation;
-		if (/^(Items|Weapons|Armors|Variables|Switches|Teleport)\|\|\d+$/.test(key) && typeof text == "string" && text.trim()) {
+		if (/^(Items|Weapons|Armors|Variables|Switches|Teleport|Actors|Nicknames|Profiles|Params)\|\|\d+$/.test(key) && typeof text == "string" && text.trim()) {
 			store.data[key] = text.trim();
 			count++;
 		}
@@ -554,8 +594,10 @@ Cheat_Menu.build_translations = function(body) {
 		Cheat_Menu.element("div", "note", "Bulk translation needs the desktop version of the game.", body);
 		return;
 	}
-	Cheat_Menu.element("div", "note", "1. Export all names. 2. Ask an AI to fill in the translations in the file. 3. Save it under the same name and import.", body);
-	Cheat_Menu.element("div", "note", "File: " + Cheat_Menu.store_path("cheat_names.json"), body);
+	Cheat_Menu.element("div", "note", "1. Export all names. 2. Ask an AI to fill in the translations, one file at a time. 3. Save each under the same name and import.", body);
+	Cheat_Menu.element("div", "note", "Files: cheat_names*.json in " + require("path").dirname(Cheat_Menu.store_path("cheat_names.json")), body);
+	Cheat_Menu.choices(Cheat_Menu.row(body, "Names per file"), Cheat_Menu.part_sizes.map(function(size) { return size ? String(size) : "All"; }),
+		function() { return Cheat_Menu.part_size_index; }, function(index) { Cheat_Menu.part_size_index = index; });
 	var actions = Cheat_Menu.element("div", "controls", "", body);
 	var status = Cheat_Menu.element("div", "note", "", body);
 	var run = function(action, message) {
@@ -566,8 +608,18 @@ Cheat_Menu.build_translations = function(body) {
 			status.textContent = "Could not use the file: " + error.message;
 		}
 	};
-	Cheat_Menu.button(actions, "Export names", function() { run(Cheat_Menu.export_names, "Exported # names."); });
+	Cheat_Menu.button(actions, "Export names", function() { run(function() { return Cheat_Menu.export_names(Cheat_Menu.part_sizes[Cheat_Menu.part_size_index]); }, "Exported # names."); });
 	Cheat_Menu.button(actions, "Import translations", function() { run(Cheat_Menu.import_names, "Imported # translations."); });
+};
+
+// the translation, unless the game or player has changed the value from its original
+Cheat_Menu.shown_name = function(key, current, original) {
+	return (current === original && Cheat_Menu.translation(key)) || current;
+};
+
+Cheat_Menu.actor_name = function(actor) {
+	var id = actor.actorId();
+	return Cheat_Menu.shown_name("Actors||" + id, actor.name(), $dataActors[id].name);
 };
 
 Cheat_Menu.copy_text = function(text) {
@@ -852,7 +904,7 @@ Cheat_Menu.pages = [
 			$gamePlayer._through = !$gamePlayer._through;
 		});
 		Cheat_Menu.actors().forEach(function(actor) {
-			Cheat_Menu.toggle(Cheat_Menu.row(body, "God mode: " + actor.name(), actor.actorId()), function() { return actor.god_mode; }, function() {
+			Cheat_Menu.toggle(Cheat_Menu.row(body, "God mode: " + Cheat_Menu.actor_name(actor), actor.actorId()), function() { return actor.god_mode; }, function() {
 				(actor.god_mode ? Cheat_Menu.god_mode_off : Cheat_Menu.god_mode)(actor);
 			});
 		});
@@ -894,7 +946,7 @@ Cheat_Menu.pages = [
 		}
 		Cheat_Menu.building_actor = actor.actorId();
 		var actors = Cheat_Menu.actors();
-		Cheat_Menu.choices(body, actors.map(function(member) { return member.name(); }),
+		Cheat_Menu.choices(body, actors.map(Cheat_Menu.actor_name),
 			function() { return actors.indexOf(actor); },
 			function(index) {
 				Cheat_Menu.cheat_selected_actor = actors[index].actorId();
@@ -904,15 +956,22 @@ Cheat_Menu.pages = [
 			Cheat_Menu.give_exp(actor, direction * Cheat_Menu.amount());
 		});
 		$dataSystem.terms.params.slice(0, actor._paramPlus.length).forEach(function(name, stat) {
-			Cheat_Menu.stepper(Cheat_Menu.row(body, name + " bonus"), function() { return actor._paramPlus[stat]; }, function(direction) {
+			Cheat_Menu.stepper(Cheat_Menu.row(body, Cheat_Menu.shown_name("Params||" + stat, name, name) + " bonus"), function() { return actor._paramPlus[stat]; }, function(direction) {
 				Cheat_Menu.give_stat(actor, stat, direction * Cheat_Menu.amount());
 			});
 		});
 		var states = Cheat_Menu.row(body, "Active states");
 		Cheat_Menu.bind(Cheat_Menu.element("span", "value", "", states), function() { return actor._states.length; });
 		Cheat_Menu.button(states, "Clear", function() { Cheat_Menu.clear_actor_states(actor); });
-		[["Name", "name", "setName"], ["Nickname", "nickname", "setNickname"], ["Profile", "profile", "setProfile"]].forEach(function(field) {
-			Cheat_Menu.text_box(Cheat_Menu.row(body, field[0]), function() { return actor[field[1]](); }, function(text) { actor[field[2]](text); });
+		[["Name", "name", "setName", "Actors"], ["Nickname", "nickname", "setNickname", "Nicknames"], ["Profile", "profile", "setProfile", "Profiles"]].forEach(function(field) {
+			var controls = Cheat_Menu.row(body, field[0]);
+			Cheat_Menu.text_box(controls, function() { return actor[field[1]](); }, function(text) { actor[field[2]](text); });
+			// the box holds the game's own value, so the translation goes under the label
+			var current = actor[field[1]]();
+			var shown = Cheat_Menu.shown_name(field[3] + "||" + actor.actorId(), current, $dataActors[actor.actorId()][field[1]]);
+			if (shown != current) {
+				Cheat_Menu.element("small", "", shown, controls.parentNode.querySelector(".label"));
+			}
 		});
 	}},
 	{name: "Variables", build: function(body, header) {
