@@ -130,3 +130,21 @@ test('a damaged pin file is not overwritten', () => {
   Cheat_Menu.toggle_pin('Items||3');
   assert.strictEqual(files['/game/cheat_pins.json'], '{oops');
 });
+
+test('translations are saved per game, and an empty one removes the entry', () => {
+  const files = {};
+  const first = loadWithFiles(files).Cheat_Menu;
+  first.set_translation('Variables||4', '  Gold found ');
+  first.set_translation('Items||2', 'Potion');
+  first.set_translation('Items||2', '');
+  assert.deepStrictEqual(JSON.parse(files['/game/cheat_translations.json']), { 'Variables||4': 'Gold found' });
+  assert.strictEqual(loadWithFiles(files).Cheat_Menu.translation('Variables||4'), 'Gold found');
+  assert.strictEqual(first.translation('Items||2'), '');
+});
+
+test('the translate address carries the whole name', () => {
+  const { Cheat_Menu } = loadPlugin();
+  const url = new URL(Cheat_Menu.translate_url('金币 & 好感度#1'));
+  assert.strictEqual(url.searchParams.get('text'), '金币 & 好感度#1');
+  assert.strictEqual(url.searchParams.get('tl'), 'en');
+});

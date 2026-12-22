@@ -398,37 +398,54 @@ Cheat_Menu.text_box = function(parent, read, apply) {
 /////////////////////////////////////////////////
 // Pins
 /////////////////////////////////////////////////
-// keys of pinned rows, "page|actor|id"; null until first needed
-Cheat_Menu.pins = null;
-Cheat_Menu.can_save_pins = true;
-
 // page (and actor, on Stats) whose rows are being built
 Cheat_Menu.building = "";
 Cheat_Menu.building_actor = "";
 
-Cheat_Menu.pins_path = function() {
+// per game files beside notes.txt, read once; without Node they last as long as the game runs
+Cheat_Menu.stores = {};
+
+Cheat_Menu.store_path = function(name) {
 	var path = require("path");
-	return path.join(path.dirname(Cheat_Menu.notes_path(path, process.mainModule.filename)), "cheat_pins.json");
+	return path.join(path.dirname(Cheat_Menu.notes_path(path, process.mainModule.filename)), name);
 };
 
-Cheat_Menu.load_pins = function() {
-	if (Cheat_Menu.pins) {
-		return Cheat_Menu.pins;
+Cheat_Menu.load_store = function(name, empty) {
+	var store = Cheat_Menu.stores[name];
+	if (store) {
+		return store;
 	}
-	Cheat_Menu.pins = [];
-	if (typeof require == "function") {
+	store = Cheat_Menu.stores[name] = {data: empty, can_save: typeof require == "function"};
+	if (store.can_save) {
 		try {
-			Cheat_Menu.pins = JSON.parse(require("fs").readFileSync(Cheat_Menu.pins_path(), "utf8"));
+			store.data = JSON.parse(require("fs").readFileSync(Cheat_Menu.store_path(name), "utf8"));
 		}
 		catch (error) {
 			if (error.code != "ENOENT") {
 				// keep the unreadable file for the player to repair
-				Cheat_Menu.can_save_pins = false;
-				console.error("Cheat menu could not read the pins: " + error.message);
+				store.can_save = false;
+				console.error("Cheat menu could not read " + name + ": " + error.message);
 			}
 		}
 	}
-	return Cheat_Menu.pins;
+	return store;
+};
+
+Cheat_Menu.save_store = function(name) {
+	var store = Cheat_Menu.stores[name];
+	if (store.can_save) {
+		try {
+			require("fs").writeFileSync(Cheat_Menu.store_path(name), JSON.stringify(store.data), "utf8");
+		}
+		catch (error) {
+			console.error("Cheat menu could not save " + name + ": " + error.message);
+		}
+	}
+};
+
+// keys of pinned rows, "page|actor|id"
+Cheat_Menu.load_pins = function() {
+	return Cheat_Menu.load_store("cheat_pins.json", []).data;
 };
 
 Cheat_Menu.is_pinned = function(key) {
@@ -443,14 +460,113 @@ Cheat_Menu.toggle_pin = function(key) {
 	else {
 		pins.push(key);
 	}
-	if (typeof require == "function" && Cheat_Menu.can_save_pins) {
-		try {
-			require("fs").writeFileSync(Cheat_Menu.pins_path(), JSON.stringify(pins), "utf8");
-		}
-		catch (error) {
-			console.error("Cheat menu could not save the pins: " + error.message);
-		}
+	Cheat_Menu.save_store("cheat_pins.json");
+};
+
+/////////////////////////////////////////////////
+// Translations
+/////////////////////////////////////////////////
+// the player's own names, by row key
+Cheat_Menu.translation = function(key) {
+	return Cheat_Menu.load_store("cheat_translations.json", {}).data[key] || "";
+};
+
+Cheat_Menu.set_translation = function(key, text) {
+	var names = Cheat_Menu.load_store("cheat_translations.json", {}).data;
+	if (text.trim()) {
+		names[key] = text.trim();
 	}
+	else {
+		delete names[key];
+	}
+	Cheat_Menu.save_store("cheat_translations.json");
+};
+
+Cheat_Menu.copy_text = function(text) {
+	var area = document.createElement("textarea");
+	area.value = text;
+	document.body.appendChild(area);
+	area.select();
+	document.execCommand("copy");
+	area.remove();
+};
+
+Cheat_Menu.translate_url = function(text) {
+	return "https://translate.google.com/?sl=auto&tl=en&op=translate&text=" + encodeURIComponent(text);
+};
+
+// a tile with a Chinese character overlapped by a tile with an A, drawn with the text color
+Cheat_Menu.translate_icon = function(parent) {
+	var add = function(owner, tag, attributes) {
+		var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+		for (var name in attributes) {
+			node.setAttribute(name, attributes[name]);
+		}
+		owner.appendChild(node);
+		return node;
+	};
+	var svg = add(parent, "svg", {viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"});
+	add(svg, "path", {d: "M10 17H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"});
+	add(svg, "path", {d: "M5 7h7M8.500 5.500V7M11 7c-1 3-3 5-6 6M6.500 9c1 2 2.500 3 4 4"});
+	add(svg, "rect", {x: 11, y: 9, width: 11, height: 13, rx: 2});
+	add(svg, "path", {d: "M13.500 19l3-7 3 7M14.700 16.500h3.600"});
+};
+
+// shows the translated name over the original, with buttons to copy, translate and rename
+Cheat_Menu.name_tools = function(row, original) {
+	var label = row.querySelector(".label");
+	var key = row.dataset.pin;
+	var show = function() {
+		var translated = Cheat_Menu.translation(key);
+		label.textContent = "";
+		Cheat_Menu.element("span", "", translated || original, label);
+		if (translated) {
+			Cheat_Menu.element("small", "", original, label);
+		}
+	};
+	var tools = Cheat_Menu.element("span", "tools", "");
+	row.insertBefore(tools, label.nextSibling);
+
+	var copy = Cheat_Menu.element("button", "", "Copy", tools);
+	copy.title = "Copy the original name";
+	copy.addEventListener("click", function() {
+		Cheat_Menu.copy_text(original);
+		SoundManager.playSystemSound(1);
+		copy.textContent = "Copied";
+		setTimeout(function() { copy.textContent = "Copy"; }, 1500);
+	});
+
+	// opening the player's own browser needs the desktop game
+	if (typeof require == "function") {
+		var translate = Cheat_Menu.element("button", "translate", "", tools);
+		translate.title = "Open in Google Translate";
+		translate.setAttribute("aria-label", translate.title);
+		Cheat_Menu.translate_icon(translate);
+		translate.addEventListener("click", function() {
+			require("nw.gui").Shell.openExternal(Cheat_Menu.translate_url(original));
+		});
+	}
+
+	var rename = Cheat_Menu.element("button", "", "\u270e", tools);
+	rename.title = "Type your own name, Enter saves";
+	rename.addEventListener("click", function() {
+		label.textContent = "";
+		var input = Cheat_Menu.element("input", "rename", "", label);
+		input.type = "text";
+		input.value = Cheat_Menu.translation(key);
+		input.placeholder = original;
+		input.addEventListener("keydown", function(event) {
+			if (event.key == "Enter") {
+				Cheat_Menu.set_translation(key, input.value);
+				SoundManager.playSystemSound(1);
+				input.blur();
+			}
+		});
+		// Escape and clicking elsewhere leave without saving
+		input.addEventListener("blur", show);
+		input.focus();
+	});
+	show();
 };
 
 Cheat_Menu.pin_button = function(parent, key) {
@@ -567,11 +683,13 @@ Cheat_Menu.list = function(parent, entries, add_controls) {
 	var rows = entries.map(function(entry) {
 		var controls = Cheat_Menu.row(parent, entry.name, entry.id);
 		add_controls(controls, entry.id);
+		Cheat_Menu.name_tools(controls.parentNode, entry.name);
 		return {entry: entry, element: controls.parentNode};
 	});
 	search.addEventListener("input", function() {
 		rows.forEach(function(row) {
-			row.element.hidden = !Cheat_Menu.matches(row.entry.name, row.entry.id, search.value);
+			var translated = Cheat_Menu.translation(row.element.dataset.pin);
+			row.element.hidden = !Cheat_Menu.matches(row.entry.name + "\n" + translated, row.entry.id, search.value);
 		});
 	});
 };
