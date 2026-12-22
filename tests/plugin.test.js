@@ -103,3 +103,30 @@ test('markdown emphasis and code are split out, html stays text', () => {
     { tag: '', text: ' ' }, { tag: 'code', text: '*d*' }, { tag: '', text: ' <img> snake_case_name' },
   ]);
 });
+
+function loadWithFiles(files) {
+  const context = loadPlugin();
+  context.require = (name) => name === 'path' ? path : {
+    readFileSync: (file) => { if (!(file in files)) throw Object.assign(new Error('missing'), { code: 'ENOENT' }); return files[file]; },
+    writeFileSync: (file, text) => { files[file] = text; },
+  };
+  context.process = { mainModule: { filename: '/game/index.html' } };
+  return context;
+}
+
+test('pins are saved in the game folder and read back', () => {
+  const files = {};
+  const first = loadWithFiles(files).Cheat_Menu;
+  first.toggle_pin('Items||3');
+  first.toggle_pin('Switches||7');
+  first.toggle_pin('Items||3');
+  assert.deepStrictEqual(JSON.parse(files['/game/cheat_pins.json']), ['Switches||7']);
+  assert.ok(loadWithFiles(files).Cheat_Menu.is_pinned('Switches||7'));
+});
+
+test('a damaged pin file is not overwritten', () => {
+  const files = { '/game/cheat_pins.json': '{oops' };
+  const { Cheat_Menu } = loadWithFiles(files);
+  Cheat_Menu.toggle_pin('Items||3');
+  assert.strictEqual(files['/game/cheat_pins.json'], '{oops');
+});

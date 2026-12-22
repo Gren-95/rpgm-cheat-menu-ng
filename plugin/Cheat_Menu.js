@@ -40,7 +40,7 @@ if (typeof Cheat_Menu.initial_values == "undefined") { Cheat_Menu.initial_values
 //	save game if possible overwriting the below values
 //	Because of this all of these variables should be non recursive
 Cheat_Menu.initial_values.position = 1;
-Cheat_Menu.initial_values.cheat_selected = 0;
+Cheat_Menu.initial_values.cheat_selected = 1;
 Cheat_Menu.initial_values.cheat_selected_actor = 1;
 Cheat_Menu.initial_values.amount_index = 0;
 Cheat_Menu.initial_values.move_amount_index = 1;
@@ -392,9 +392,131 @@ Cheat_Menu.text_box = function(parent, read, apply) {
 	return input;
 };
 
-// labelled line; controls are added to the returned element
-Cheat_Menu.row = function(parent, label) {
+/////////////////////////////////////////////////
+// Pins
+/////////////////////////////////////////////////
+// keys of pinned rows, "page|actor|id"; null until first needed
+Cheat_Menu.pins = null;
+Cheat_Menu.can_save_pins = true;
+
+// page (and actor, on Stats) whose rows are being built
+Cheat_Menu.building = "";
+Cheat_Menu.building_actor = "";
+
+Cheat_Menu.pins_path = function() {
+	var path = require("path");
+	return path.join(path.dirname(Cheat_Menu.notes_path(path, process.mainModule.filename)), "cheat_pins.json");
+};
+
+Cheat_Menu.load_pins = function() {
+	if (Cheat_Menu.pins) {
+		return Cheat_Menu.pins;
+	}
+	Cheat_Menu.pins = [];
+	if (typeof require == "function") {
+		try {
+			Cheat_Menu.pins = JSON.parse(require("fs").readFileSync(Cheat_Menu.pins_path(), "utf8"));
+		}
+		catch (error) {
+			if (error.code != "ENOENT") {
+				// keep the unreadable file for the player to repair
+				Cheat_Menu.can_save_pins = false;
+				console.error("Cheat menu could not read the pins: " + error.message);
+			}
+		}
+	}
+	return Cheat_Menu.pins;
+};
+
+Cheat_Menu.is_pinned = function(key) {
+	return Cheat_Menu.load_pins().indexOf(key) != -1;
+};
+
+Cheat_Menu.toggle_pin = function(key) {
+	var pins = Cheat_Menu.load_pins();
+	if (Cheat_Menu.is_pinned(key)) {
+		pins.splice(pins.indexOf(key), 1);
+	}
+	else {
+		pins.push(key);
+	}
+	if (typeof require == "function" && Cheat_Menu.can_save_pins) {
+		try {
+			require("fs").writeFileSync(Cheat_Menu.pins_path(), JSON.stringify(pins), "utf8");
+		}
+		catch (error) {
+			console.error("Cheat menu could not save the pins: " + error.message);
+		}
+	}
+};
+
+Cheat_Menu.pin_button = function(parent, key) {
+	var button = Cheat_Menu.element("button", "", "", parent);
+	var show = function() {
+		var is_pinned = Cheat_Menu.is_pinned(key);
+		button.className = is_pinned ? "pin pinned" : "pin";
+		button.textContent = is_pinned ? "\u2605" : "\u2606";
+		button.title = is_pinned ? "Unpin" : "Pin";
+	};
+	button.addEventListener("click", function() {
+		Cheat_Menu.toggle_pin(key);
+		SoundManager.playSystemSound(1);
+		// elsewhere only the star changes, so the search and scroll position stay
+		if (Cheat_Menu.pages[Cheat_Menu.cheat_selected].name == "Pinned") {
+			Cheat_Menu.update_menu();
+		}
+		else {
+			show();
+		}
+	});
+	show();
+};
+
+// builds each page off screen and moves its pinned rows here
+Cheat_Menu.build_pinned = function(body, header) {
+	Cheat_Menu.amount_choices(header);
+	var groups = [];
+	Cheat_Menu.load_pins().forEach(function(key) {
+		var group = key.split("|").slice(0, 2).join("|");
+		if (groups.indexOf(group) == -1) {
+			groups.push(group);
+		}
+	});
+	var selected_actor = Cheat_Menu.cheat_selected_actor;
+	groups.forEach(function(group) {
+		var parts = group.split("|");
+		var page = Cheat_Menu.pages.filter(function(entry) { return entry.name == parts[0]; })[0];
+		var actor = parts[1] ? $gameActors._data[Number(parts[1])] : null;
+		if (!page || (parts[1] && !actor)) {
+			return;
+		}
+		Cheat_Menu.building = page.name;
+		if (actor) {
+			Cheat_Menu.cheat_selected_actor = Number(parts[1]);
+		}
+		var holder = document.createElement("div");
+		page.build(holder, document.createElement("div"));
+		var rows = Array.prototype.filter.call(holder.querySelectorAll(".row"), function(row) {
+			return Cheat_Menu.is_pinned(row.dataset.pin);
+		});
+		if (rows.length) {
+			Cheat_Menu.element("div", "note", actor ? page.name + ": " + actor.name() : page.name, body);
+			rows.forEach(function(row) { body.appendChild(row); });
+		}
+	});
+	Cheat_Menu.cheat_selected_actor = selected_actor;
+	Cheat_Menu.building = "Pinned";
+	if (!body.querySelector(".row")) {
+		Cheat_Menu.element("div", "note", "Press \u2606 on any row to pin it here.", body);
+	}
+};
+
+// labelled line; controls are added to the returned element. id tells rows of a page apart
+Cheat_Menu.row = function(parent, label, id) {
 	var row = Cheat_Menu.element("div", "row", "", parent);
+	var key = [Cheat_Menu.building, Cheat_Menu.building_actor, id === undefined ? label : id].join("|");
+	row.dataset.pin = key;
+	Cheat_Menu.pin_button(row, key);
 	Cheat_Menu.element("span", "label", label, row);
 	return Cheat_Menu.element("span", "controls", "", row);
 };
@@ -440,7 +562,7 @@ Cheat_Menu.list = function(parent, entries, add_controls) {
 	search.type = "text";
 	search.placeholder = "Search (press F)";
 	var rows = entries.map(function(entry) {
-		var controls = Cheat_Menu.row(parent, entry.name);
+		var controls = Cheat_Menu.row(parent, entry.name, entry.id);
 		add_controls(controls, entry.id);
 		return {entry: entry, element: controls.parentNode};
 	});
@@ -511,9 +633,10 @@ Cheat_Menu.item_page = function(data_name, give, owned) {
 };
 
 Cheat_Menu.pages = [
+	{name: "Pinned", build: function(body, header) { Cheat_Menu.build_pinned(body, header); }},
 	{name: "God Mode", build: function(body) {
 		Cheat_Menu.actors().forEach(function(actor) {
-			Cheat_Menu.toggle(Cheat_Menu.row(body, actor.name()), function() { return actor.god_mode; }, function() {
+			Cheat_Menu.toggle(Cheat_Menu.row(body, actor.name(), actor.actorId()), function() { return actor.god_mode; }, function() {
 				(actor.god_mode ? Cheat_Menu.god_mode_off : Cheat_Menu.god_mode)(actor);
 			});
 		});
@@ -564,6 +687,7 @@ Cheat_Menu.pages = [
 		if (!actor) {
 			return;
 		}
+		Cheat_Menu.building_actor = actor.actorId();
 		var actors = Cheat_Menu.actors();
 		Cheat_Menu.choices(body, actors.map(function(member) { return member.name(); }),
 			function() { return actors.indexOf(actor); },
@@ -808,6 +932,10 @@ Cheat_Menu.position_menu = function() {
 Cheat_Menu.update_menu = function() {
 	var page = Cheat_Menu.pages[Cheat_Menu.cheat_selected] || Cheat_Menu.pages[0];
 	Cheat_Menu.updaters = [];
+	var section = Cheat_Menu.overlay.querySelector("section");
+	// unpinning rebuilds the Pinned page, which should not jump to the top
+	var scroll_top = section && Cheat_Menu.shown_page === page ? section.scrollTop : 0;
+	Cheat_Menu.shown_page = page;
 	Cheat_Menu.overlay.textContent = "";
 
 	var nav = Cheat_Menu.element("nav", "", "", Cheat_Menu.overlay);
@@ -817,8 +945,12 @@ Cheat_Menu.update_menu = function() {
 	var main = Cheat_Menu.element("main", "", "", Cheat_Menu.overlay);
 	var header = Cheat_Menu.element("header", "", "", main);
 	Cheat_Menu.element("h1", "", page.name, header);
-	page.build(Cheat_Menu.element("section", "", "", main), header);
+	var body = Cheat_Menu.element("section", "", "", main);
+	Cheat_Menu.building = page.name;
+	Cheat_Menu.building_actor = "";
+	page.build(body, header);
 	Cheat_Menu.position_menu();
+	body.scrollTop = scroll_top;
 };
 
 Cheat_Menu.open_page = function(index) {
