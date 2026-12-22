@@ -36,7 +36,9 @@ async function findPluginsJs(gameDir) {
 }
 
 function injectEntry(content) {
-  if (/\[\s*\]/.test(content)) return content.replace(/\[\s*\]/, `[\n${ENTRY_JSON}\n]`);
+  // anchored to the assignment: plugin settings may contain "[]" too
+  const emptyList = /(=\s*)\[\s*\](?=\s*;)/;
+  if (emptyList.test(content)) return content.replace(emptyList, `$1[\n${ENTRY_JSON}\n]`);
   const afterLastEntry = /(\})([ \t]*\r?\n[ \t]*\];)/;
   if (afterLastEntry.test(content)) return content.replace(afterLastEntry, `$1,\n${ENTRY_JSON}$2`);
   const end = content.lastIndexOf('];');
