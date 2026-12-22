@@ -17,6 +17,8 @@ The installer copies the plugin into the game and registers it in `plugins.js`, 
 
 Press `1` to open or close the menu. The number keys shown next to each entry activate it. Press the backtick key to move the menu.
 
+Items, weapons, armors, variables, switches and teleport maps have a search box: click it or press `F`, type a name or id, then press `Enter` or click a result. Variable values and actor name, nickname and profile can be typed in directly and applied with `Enter`.
+
 ## Development
 
 ```bash

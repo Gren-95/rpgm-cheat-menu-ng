@@ -55,7 +55,7 @@
 #cheat_menu .previous,
 #cheat_menu .next { white-space: nowrap; color: var(--muted); }
 
-#cheat_menu .content div { display: flex; justify-content: space-between; gap: 10px; }
+#cheat_menu .cheat .content div { display: flex; justify-content: space-between; gap: 10px; }
 
 #cheat_menu .action { font-weight: 600; text-align: right; }
 
@@ -82,3 +82,20 @@
 #cheat_menu .value { color: var(--accent); font-weight: 600; }
 #cheat_menu .on { color: var(--on); }
 #cheat_menu .off { color: var(--muted); }
+
+#cheat_menu input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 4px 8px;
+	border: 1px solid #5a6384;
+	border-radius: 4px;
+	background: #11141f;
+	color: var(--text);
+	font: inherit;
+	user-select: text;
+}
+
+#cheat_menu input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+#cheat_menu .result { padding: 4px 8px; cursor: pointer; }
+#cheat_menu .result:hover { background: var(--line); }

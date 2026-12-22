@@ -304,7 +304,7 @@ Cheat_Menu.clear_party_states = function() {
 
 // change game variable value, by id
 Cheat_Menu.set_variable = function(variable_id, value) {
-	if ($dataSystem.variables[variable_id] != undefined) {
+	if ($dataSystem.variables[variable_id] != undefined && typeof $gameVariables.value(variable_id) == "number") {
 		var new_value = $gameVariables.value(variable_id) + value;
 		$gameVariables.setValue(variable_id, new_value);
 	}
@@ -413,6 +413,113 @@ Cheat_Menu.append_cheat = function(cheat_text, status_text, key, click_handler) 
 	Cheat_Menu.key_listeners[key] = click_handler;
 };
 
+/////////////////////////////////////////////////
+// Typing and searching
+/////////////////////////////////////////////////
+Cheat_Menu.search_limit = 8;
+
+Cheat_Menu.escape_html = function(text) {
+	return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+};
+
+// entries of names (indexed by id) that contain the query or have it as their id
+Cheat_Menu.search = function(names, query) {
+	var needle = query.trim().toLowerCase();
+	var matches = [];
+	if (!needle) {
+		return matches;
+	}
+	for (var id = 1; id < names.length && matches.length < Cheat_Menu.search_limit; id++) {
+		if (names[id] && (String(id) == needle || names[id].toLowerCase().indexOf(needle) != -1)) {
+			matches.push({id: id, name: names[id]});
+		}
+	}
+	return matches;
+};
+
+Cheat_Menu.data_names = function(data) {
+	return data.map(function(entry) { return entry ? entry.name : ""; });
+};
+
+// text stays text, anything else that reads as a number becomes one
+Cheat_Menu.parse_value = function(text, current_value) {
+	var is_number = text.trim() != "" && isFinite(Number(text));
+	return is_number && typeof current_value != "string" ? Number(text) : text;
+};
+
+Cheat_Menu.is_typing = function() {
+	var active = document.activeElement;
+	return Boolean(active) && active.tagName == "INPUT" && Cheat_Menu.overlay.contains(active);
+};
+
+Cheat_Menu.append_input = function(class_name, value, placeholder) {
+	var row = Cheat_Menu.overlay.insertRow();
+	row.className = class_name;
+	var cell = Cheat_Menu.append_cell(row, "content", "");
+	cell.colSpan = 3;
+
+	var input = document.createElement("input");
+	input.type = "text";
+	input.value = value;
+	input.placeholder = placeholder;
+	input.spellcheck = false;
+	cell.appendChild(input);
+	return input;
+};
+
+// text box that applies its content on Enter, Escape leaves it unchanged
+Cheat_Menu.append_text_edit = function(value, apply) {
+	var input = Cheat_Menu.append_input("edit", value, "Type and press Enter");
+	input.addEventListener("keydown", function(event) {
+		if (event.key == "Enter") {
+			apply(input.value);
+			SoundManager.playSystemSound(1);
+			Cheat_Menu.update_menu();
+		}
+		else if (event.key == "Escape") {
+			Cheat_Menu.update_menu();
+		}
+	});
+};
+
+// search box with a result list, pick receives the id of the chosen entry
+Cheat_Menu.append_search = function(names, pick) {
+	var input = Cheat_Menu.append_input("search", "", "Search (press F)");
+	var results = document.createElement("div");
+	input.parentNode.appendChild(results);
+	var matches = [];
+
+	var choose = function(id) {
+		pick(id);
+		SoundManager.playSystemSound(0);
+		Cheat_Menu.update_menu();
+	};
+
+	input.addEventListener("input", function() {
+		matches = Cheat_Menu.search(names, input.value);
+		results.innerHTML = "";
+		matches.forEach(function(match) {
+			var result = document.createElement("div");
+			result.className = "result";
+			result.textContent = match.name;
+			result.addEventListener("mousedown", function() { choose(match.id); });
+			results.appendChild(result);
+		});
+		if (!matches.length && input.value.trim()) {
+			results.textContent = "No matches";
+		}
+	});
+
+	input.addEventListener("keydown", function(event) {
+		if (event.key == "Enter" && matches.length) {
+			choose(matches[0].id);
+		}
+		else if (event.key == "Escape") {
+			Cheat_Menu.update_menu();
+		}
+	});
+};
+
 /////////////////////////////////////////////////////////////
 // Various functions to settup each page of the cheat menu
 /////////////////////////////////////////////////////////////
@@ -469,7 +576,7 @@ Cheat_Menu.append_actor_selection = function(key1, key2) {
 	var actor_name;
 
 	if ($gameActors._data[Cheat_Menu.cheat_selected_actor] && $gameActors._data[Cheat_Menu.cheat_selected_actor]._name) {
-		actor_name = Cheat_Menu.value_text($gameActors._data[Cheat_Menu.cheat_selected_actor]._name);
+		actor_name = Cheat_Menu.value_text(Cheat_Menu.escape_html($gameActors._data[Cheat_Menu.cheat_selected_actor]._name));
 	}
 	else {
 		actor_name = Cheat_Menu.state_text(false, "None");
@@ -954,7 +1061,8 @@ Cheat_Menu.append_item_selection = function(key1, key2, key3, key4) {
 		current_item = "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_item, key1, key2, Cheat_Menu.scroll_item);
+	Cheat_Menu.append_search(Cheat_Menu.data_names($dataItems), function(id) { Cheat_Menu.item_selection = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_item), key1, key2, Cheat_Menu.scroll_item);
 	var current_item_amount = 0;
 	if ($gameParty._items[Cheat_Menu.item_selection] != undefined) {
 		current_item_amount = $gameParty._items[Cheat_Menu.item_selection];
@@ -1006,7 +1114,8 @@ Cheat_Menu.append_weapon_selection = function(key1, key2, key3, key4) {
 		current_weapon = "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_weapon, key1, key2, Cheat_Menu.scroll_weapon);
+	Cheat_Menu.append_search(Cheat_Menu.data_names($dataWeapons), function(id) { Cheat_Menu.weapon_selection = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_weapon), key1, key2, Cheat_Menu.scroll_weapon);
 	var current_weapon_amount = 0;
 	if ($gameParty._weapons[Cheat_Menu.weapon_selection] != undefined) {
 		current_weapon_amount = $gameParty._weapons[Cheat_Menu.weapon_selection];
@@ -1058,12 +1167,27 @@ Cheat_Menu.append_armor_selection = function(key1, key2, key3, key4) {
 		current_armor = "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_armor, key1, key2, Cheat_Menu.scroll_armor);
+	Cheat_Menu.append_search(Cheat_Menu.data_names($dataArmors), function(id) { Cheat_Menu.armor_selection = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_armor), key1, key2, Cheat_Menu.scroll_armor);
 	var current_armor_amount = 0;
 	if ($gameParty._armors[Cheat_Menu.armor_selection] != undefined) {
 		current_armor_amount = $gameParty._armors[Cheat_Menu.armor_selection];
 	}
 	Cheat_Menu.append_scroll_selector(current_armor_amount, key3, key4, Cheat_Menu.apply_current_armor);
+};
+
+// editable name, nickname and profile of the selected actor
+Cheat_Menu.append_actor_text = function() {
+	var actor = $gameActors._data[Cheat_Menu.cheat_selected_actor];
+	if (!actor) {
+		return;
+	}
+	Cheat_Menu.append_title("Name");
+	Cheat_Menu.append_text_edit(actor.name(), function(text) { actor.setName(text); });
+	Cheat_Menu.append_title("Nickname");
+	Cheat_Menu.append_text_edit(actor.nickname(), function(text) { actor.setNickname(text); });
+	Cheat_Menu.append_title("Profile");
+	Cheat_Menu.append_text_edit(actor.profile(), function(text) { actor.setProfile(text); });
 };
 
 // handler for the clear actor state cheat
@@ -1142,12 +1266,20 @@ Cheat_Menu.append_variable_selection = function(key1, key2, key3, key4) {
 		current_variable = "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_variable, key1, key2, Cheat_Menu.scroll_variable);
+	Cheat_Menu.append_search($dataSystem.variables, function(id) { Cheat_Menu.variable_selection = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_variable), key1, key2, Cheat_Menu.scroll_variable);
 	var current_variable_value = 'None';
 	if ($gameVariables.value(Cheat_Menu.variable_selection) != undefined) {
 		current_variable_value = $gameVariables.value(Cheat_Menu.variable_selection);
 	}
-	Cheat_Menu.append_scroll_selector(current_variable_value, key3, key4, Cheat_Menu.apply_current_variable);
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_variable_value), key3, key4, Cheat_Menu.apply_current_variable);
+
+	var variable_id = Cheat_Menu.variable_selection;
+	if ($dataSystem.variables[variable_id] != undefined && variable_id > 0) {
+		Cheat_Menu.append_text_edit($gameVariables.value(variable_id), function(text) {
+			$gameVariables.setValue(variable_id, Cheat_Menu.parse_value(text, $gameVariables.value(variable_id)));
+		});
+	}
 };
 
 // Left and right scrollers for handling switching between selected switch
@@ -1191,7 +1323,8 @@ Cheat_Menu.append_switch_selection = function(key1, key2, key3) {
 		current_switch = "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_switch, key1, key2, Cheat_Menu.scroll_switch);
+	Cheat_Menu.append_search($dataSystem.switches, function(id) { Cheat_Menu.switch_selection = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_switch), key1, key2, Cheat_Menu.scroll_switch);
 	var current_switch_value = 'None';
 	if ($gameSwitches.value(Cheat_Menu.switch_selection) != undefined) {
 		current_switch_value = $gameSwitches.value(Cheat_Menu.switch_selection);
@@ -1228,7 +1361,7 @@ Cheat_Menu.append_save_recall = function (key1, key2, key3, key4, key5, key6) {
 
 	if ($dataMapInfos[$gameMap.mapId()] && $dataMapInfos[$gameMap.mapId()].name) {
 		var current_map = "" + $gameMap.mapId() + ": " + $dataMapInfos[$gameMap.mapId()].name;
-		Cheat_Menu.append_description(current_map);
+		Cheat_Menu.append_description(Cheat_Menu.escape_html(current_map));
 
 		var map_pos = "(" + $gamePlayer.x + ", " + $gamePlayer.y + ")";
 		Cheat_Menu.append_description(map_pos);
@@ -1258,7 +1391,7 @@ Cheat_Menu.append_save_recall = function (key1, key2, key3, key4, key5, key6) {
 			pos_text = "None"
 		}
 
-		Cheat_Menu.append_cheat("Save:", map_text, eval("key" + cur_key), Cheat_Menu.save_position.bind(null, i));
+		Cheat_Menu.append_cheat("Save:", Cheat_Menu.escape_html(map_text), eval("key" + cur_key), Cheat_Menu.save_position.bind(null, i));
 		cur_key++;
 
 		Cheat_Menu.append_cheat("Recall:", pos_text, eval("key" + cur_key), Cheat_Menu.recall_position.bind(null, i));
@@ -1341,7 +1474,8 @@ Cheat_Menu.append_teleport = function (key1, key2, key3, key4, key5, key6, key7)
 		current_map += "None";
 	}
 
-	Cheat_Menu.append_scroll_selector(current_map, key1, key2, Cheat_Menu.scroll_map_teleport_selection);
+	Cheat_Menu.append_search(Cheat_Menu.data_names($dataMapInfos), function(id) { Cheat_Menu.teleport_location.m = id; });
+	Cheat_Menu.append_scroll_selector(Cheat_Menu.escape_html(current_map), key1, key2, Cheat_Menu.scroll_map_teleport_selection);
 
 	Cheat_Menu.append_scroll_selector("X: " + Cheat_Menu.teleport_location.x, key3, key4, Cheat_Menu.scroll_x_teleport_selection);
 
@@ -1421,6 +1555,12 @@ Cheat_Menu.menus.splice(0, 0, function() {
 });
 
 Cheat_Menu.menus.splice(0, 0, function() {
+	Cheat_Menu.append_cheat_title("Actor Text");
+	Cheat_Menu.append_actor_selection(4, 5);
+	Cheat_Menu.append_actor_text();
+});
+
+Cheat_Menu.menus.splice(0, 0, function() {
 	Cheat_Menu.append_cheat_title("Stats");
 	Cheat_Menu.append_actor_selection(4, 5);
 	Cheat_Menu.append_amount_selection(6, 7);
@@ -1488,9 +1628,13 @@ Cheat_Menu.update_menu = function() {
 window.addEventListener("resize", Cheat_Menu.position_menu);
 
 
-// prevent clicking from passing through
-Cheat_Menu.overlay.addEventListener("mousedown", function(event) {
-	event.stopPropagation();
+// keep clicks, scrolling and typing inside the menu away from the game
+["mousedown", "wheel", "touchstart", "keydown", "keyup"].forEach(function(type) {
+	Cheat_Menu.overlay.addEventListener(type, function(event) {
+		if (event.target.tagName == "INPUT" || type == "mousedown" || type == "wheel" || type == "touchstart") {
+			event.stopPropagation();
+		}
+	});
 });
 
 
@@ -1516,6 +1660,8 @@ Cheat_Menu.keyCodes.KEYCODE_MINUS = {keyCode: 189, key_listener: '-'};
 Cheat_Menu.keyCodes.KEYCODE_EQUAL = {keyCode: 18, key_listener: '='};
 
 Cheat_Menu.keyCodes.KEYCODE_TILDE = {keyCode: 192, key_listener: '`'};
+
+Cheat_Menu.keyCodes.KEYCODE_F = {keyCode: 70, key_listener: 'f'};
 
 Cheat_Menu.key_listeners = {};
 
@@ -1591,6 +1737,15 @@ window.addEventListener("keydown", function(event) {
 				Cheat_Menu.update_menu();
 			}
 
+			else if (event.keyCode == Cheat_Menu.keyCodes.KEYCODE_F.keyCode) {
+				var input = Cheat_Menu.overlay.querySelector("input");
+				if (input) {
+					event.preventDefault();
+					event.stopPropagation();
+					input.focus();
+				}
+			}
+
 			else {
 				for (var keyCode in Cheat_Menu.keyCodes) {
 					if (Cheat_Menu.key_listeners[Cheat_Menu.keyCodes[keyCode].key_listener] && event.keyCode == Cheat_Menu.keyCodes[keyCode].keyCode) {
@@ -1621,7 +1776,8 @@ Cheat_Menu.initialize = function() {
 	// periodic update
 	clearInterval(Cheat_Menu.menu_update_timer);
 	Cheat_Menu.menu_update_timer = setInterval(function() {
-		if (Cheat_Menu.cheat_menu_open) {
+		// a refresh would throw away what is being typed
+		if (Cheat_Menu.cheat_menu_open && !Cheat_Menu.is_typing()) {
 			Cheat_Menu.update_menu();
 		}
 	}, 1000);
