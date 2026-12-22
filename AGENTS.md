@@ -33,7 +33,7 @@ node bin/cli.js install "<game folder>"    # try the menu in a game; use a copy 
 - Keep typing, clicks and scrolling inside the menu away from the game (see the overlay event listeners)
 - The menu refreshes every second: register changing values with `Cheat_Menu.bind` so typed text and scroll position survive
 - Rows are built with `Cheat_Menu.row`; page, actor and id form the key for pins and translations, so renaming a page orphans them
-- Player files (`notes.txt`, `cheat_pins.json`, `cheat_translations.json`) sit in the game folder. Never overwrite one that could not be read, and keep them on uninstall
+- Player files (`notes.txt`, `cheat_pins.json`, `cheat_translations.json`, `cheat_names.json`) sit in the game folder. Never overwrite one that could not be read, and keep them on uninstall
 - Desktop-only features check `typeof require == "function"`; games can also run in a browser
 
 ## Rules for installers

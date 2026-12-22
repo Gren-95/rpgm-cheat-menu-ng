@@ -148,3 +148,41 @@ test('the translate address carries the whole name', () => {
   assert.strictEqual(url.searchParams.get('text'), '金币 & 好感度#1');
   assert.strictEqual(url.searchParams.get('tl'), 'en');
 });
+
+function loadGameNames(files) {
+  const context = loadWithFiles(files);
+  context.$dataItems = [null, { name: '药水' }, { name: '' }];
+  context.$dataWeapons = [null];
+  context.$dataArmors = [null];
+  context.$dataMapInfos = [null, { name: '港口' }];
+  context.$dataSystem = { variables: ['', '金币'], switches: ['', ''] };
+  return context.Cheat_Menu;
+}
+
+test('export lists every named entry and keeps translations already there', () => {
+  const files = { '/game/cheat_names.json': JSON.stringify({ entries: { 'Teleport||1': { original: '港口', translation: 'Harbor' } } }) };
+  const Cheat_Menu = loadGameNames(files);
+  Cheat_Menu.set_translation('Items||1', 'Potion');
+  assert.strictEqual(Cheat_Menu.export_names(), 3);
+  assert.deepStrictEqual(JSON.parse(files['/game/cheat_names.json']).entries, {
+    'Items||1': { original: '药水', translation: 'Potion' },
+    'Variables||1': { original: '金币', translation: '' },
+    'Teleport||1': { original: '港口', translation: 'Harbor' },
+  });
+});
+
+test('import takes filled in translations only', () => {
+  const entries = { 'Items||1': { original: '药水', translation: 'Potion' }, 'Variables||1': { original: '金币', translation: ' ' }, bogus: { translation: 'x' } };
+  const files = { '/game/cheat_names.json': JSON.stringify({ entries }) };
+  const Cheat_Menu = loadGameNames(files);
+  assert.strictEqual(Cheat_Menu.import_names(), 1);
+  assert.deepStrictEqual(JSON.parse(files['/game/cheat_translations.json']), { 'Items||1': 'Potion' });
+});
+
+test('a broken names file is neither imported nor overwritten', () => {
+  const files = { '/game/cheat_names.json': '{oops' };
+  const Cheat_Menu = loadGameNames(files);
+  assert.throws(() => Cheat_Menu.import_names(), { name: 'SyntaxError' });
+  assert.throws(() => Cheat_Menu.export_names(), { name: 'SyntaxError' });
+  assert.strictEqual(files['/game/cheat_names.json'], '{oops');
+});

@@ -482,6 +482,94 @@ Cheat_Menu.set_translation = function(key, text) {
 	Cheat_Menu.save_store("cheat_translations.json");
 };
 
+// every named entry that can be renamed, by row key
+Cheat_Menu.all_names = function() {
+	var names = {};
+	var add = function(page, entries) {
+		entries.forEach(function(entry) {
+			names[page + "||" + entry.id] = entry.name;
+		});
+	};
+	var named = function(list) {
+		return Cheat_Menu.entries(list.map(function(name) { return {name: name}; }));
+	};
+	add("Items", Cheat_Menu.entries($dataItems));
+	add("Weapons", Cheat_Menu.entries($dataWeapons));
+	add("Armors", Cheat_Menu.entries($dataArmors));
+	add("Variables", named($dataSystem.variables));
+	add("Switches", named($dataSystem.switches));
+	add("Teleport", Cheat_Menu.entries($dataMapInfos));
+	return names;
+};
+
+// the exchange file; an absent one reads as empty, a broken one throws
+Cheat_Menu.read_names_file = function() {
+	try {
+		return JSON.parse(require("fs").readFileSync(Cheat_Menu.store_path("cheat_names.json"), "utf8")).entries;
+	}
+	catch (error) {
+		if (error.code != "ENOENT") {
+			throw error;
+		}
+		return {};
+	}
+};
+
+// returns how many names were written
+Cheat_Menu.export_names = function() {
+	var filled = Cheat_Menu.read_names_file();
+	var names = Cheat_Menu.all_names();
+	var entries = {};
+	Object.keys(names).forEach(function(key) {
+		// keep translations that are in the file but not imported yet
+		var pending = filled[key] ? filled[key].translation : "";
+		entries[key] = {original: names[key], translation: pending || Cheat_Menu.translation(key)};
+	});
+	var file = {
+		instructions: "Put an English translation of each original into its translation field. Do not change the keys or originals. Return the whole file as valid JSON.",
+		entries: entries
+	};
+	require("fs").writeFileSync(Cheat_Menu.store_path("cheat_names.json"), JSON.stringify(file, null, 1), "utf8");
+	return Object.keys(entries).length;
+};
+
+// returns how many translations were taken over
+Cheat_Menu.import_names = function() {
+	var entries = Cheat_Menu.read_names_file();
+	var store = Cheat_Menu.load_store("cheat_translations.json", {});
+	var count = 0;
+	Object.keys(entries).forEach(function(key) {
+		var text = entries[key].translation;
+		if (/^(Items|Weapons|Armors|Variables|Switches|Teleport)\|\|\d+$/.test(key) && typeof text == "string" && text.trim()) {
+			store.data[key] = text.trim();
+			count++;
+		}
+	});
+	Cheat_Menu.save_store("cheat_translations.json");
+	return count;
+};
+
+Cheat_Menu.build_translations = function(body) {
+	if (typeof require != "function") {
+		Cheat_Menu.element("div", "note", "Bulk translation needs the desktop version of the game.", body);
+		return;
+	}
+	Cheat_Menu.element("div", "note", "1. Export all names. 2. Ask an AI to fill in the translations in the file. 3. Save it under the same name and import.", body);
+	Cheat_Menu.element("div", "note", "File: " + Cheat_Menu.store_path("cheat_names.json"), body);
+	var actions = Cheat_Menu.element("div", "controls", "", body);
+	var status = Cheat_Menu.element("div", "note", "", body);
+	var run = function(action, message) {
+		try {
+			status.textContent = message.replace("#", action());
+		}
+		catch (error) {
+			status.textContent = "Could not use the file: " + error.message;
+		}
+	};
+	Cheat_Menu.button(actions, "Export names", function() { run(Cheat_Menu.export_names, "Exported # names."); });
+	Cheat_Menu.button(actions, "Import translations", function() { run(Cheat_Menu.import_names, "Imported # translations."); });
+};
+
 Cheat_Menu.copy_text = function(text) {
 	var area = document.createElement("textarea");
 	area.value = text;
@@ -868,6 +956,7 @@ Cheat_Menu.pages = [
 		});
 	}},
 	{name: "Notes", build: function(body, header) { Cheat_Menu.build_notes(body, header); }},
+	{name: "Translations", build: function(body) { Cheat_Menu.build_translations(body); }},
 ];
 
 Cheat_Menu.save_position = function(slot) {
