@@ -1,0 +1,25 @@
+name: release
+# push a tag such as v0.1.0 to publish a release with the Windows exe attached
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: npm test
+      - run: ./scripts/build-exe.sh
+      - run: gh release create "$GITHUB_REF_NAME" dist/rpgm-cheat-menu-ng.exe --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

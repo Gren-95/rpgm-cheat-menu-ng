@@ -56,11 +56,14 @@ async function backupOnce(pluginsJs, content) {
   if (!exists) await fs.writeFile(backup, content);
 }
 
-async function installCheatMenu(gameDir) {
+// sources maps each plugin file name to where its content is read from
+const BUNDLED_SOURCES = Object.fromEntries(PLUGIN_FILES.map((file) => [file, path.join(SOURCE_DIR, file)]));
+
+async function installCheatMenu(gameDir, sources = BUNDLED_SOURCES) {
   const pluginsJs = await findPluginsJs(gameDir);
   const pluginDir = path.join(path.dirname(pluginsJs), 'plugins');
   await fs.mkdir(pluginDir, { recursive: true });
-  for (const file of PLUGIN_FILES) await fs.copyFile(path.join(SOURCE_DIR, file), path.join(pluginDir, file));
+  for (const file of PLUGIN_FILES) await fs.writeFile(path.join(pluginDir, file), await fs.readFile(sources[file]));
   const content = await fs.readFile(pluginsJs, 'utf8');
   if (REGISTERED.test(content)) return { alreadyRegistered: true };
   await backupOnce(pluginsJs, content);
