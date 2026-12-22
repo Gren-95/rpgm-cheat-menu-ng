@@ -7,4 +7,9 @@ function parseArgs(args, exeDir) {
   return { command, gameDir: gameDir ?? exeDir, shouldPause: !isExplicit };
 }
 
-module.exports = { parseArgs };
+// answer to "update or remove?" for a game that already has the menu
+function chooseCommand(answer) {
+  return answer.trim().toLowerCase() === 'r' ? 'uninstall' : 'install';
+}
+
+module.exports = { parseArgs, chooseCommand };

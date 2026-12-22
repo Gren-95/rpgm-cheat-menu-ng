@@ -1,15 +1,11 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const PLUGIN_NAME = 'Cheat_Menu';
-const PLUGIN_FILES = [`${PLUGIN_NAME}.js`, `${PLUGIN_NAME}.css`];
+const {
+  PLUGIN_FILES, PLUGINS_JS_CANDIDATES, SKIPPED_DIRS, MAX_NESTED_DEPTH, isRegistered, injectEntry, removeEntry,
+} = require('./plugins-list');
+
 const SOURCE_DIR = path.join(__dirname, '..', 'plugin');
-const PLUGINS_JS_CANDIDATES = ['www/js/plugins.js', 'js/plugins.js', 'plugins.js'];
-const SKIPPED_DIRS = new Set(['!backup', 'node_modules', '__MACOSX']);
-const MAX_NESTED_DEPTH = 5;
-const REGISTERED = new RegExp(`"name"\\s*:\\s*"${PLUGIN_NAME}"`);
-const REGISTERED_LINE = new RegExp(`[ \\t]*\\{\\s*"name"\\s*:\\s*"${PLUGIN_NAME}"[^\\n]*\\},?[ \\t]*\\r?\\n`);
-const ENTRY_JSON = JSON.stringify({ name: PLUGIN_NAME, status: true, description: '', parameters: {} });
 
 async function findNestedPluginsJs(gameDir, relDir = '', depth = 0, found = []) {
   const entries = await fs.readdir(path.join(gameDir, relDir), { withFileTypes: true });
@@ -35,21 +31,6 @@ async function findPluginsJs(gameDir) {
   return path.join(gameDir, matches[0]);
 }
 
-function injectEntry(content) {
-  // anchored to the assignment: plugin settings may contain "[]" too
-  const emptyList = /(\$plugins\s*=\s*)\[\s*\]/;
-  if (emptyList.test(content)) return content.replace(emptyList, `$1[\n${ENTRY_JSON}\n]`);
-  const afterLastEntry = /(\})([ \t]*\r?\n[ \t]*\];)/;
-  if (afterLastEntry.test(content)) return content.replace(afterLastEntry, `$1,\n${ENTRY_JSON}$2`);
-  const end = content.lastIndexOf('];');
-  if (end === -1) throw new Error('Could not find the closing ]; in plugins.js');
-  return `${content.slice(0, end)},\n${ENTRY_JSON}\n${content.slice(end)}`;
-}
-
-function removeEntry(content) {
-  return content.replace(REGISTERED_LINE, '').replace(/,(\s*\r?\n\s*\];)/, '$1');
-}
-
 async function backupOnce(pluginsJs, content) {
   const backup = `${pluginsJs}.bak`;
   const exists = await fs.access(backup).then(() => true, () => false);
@@ -65,7 +46,7 @@ async function installCheatMenu(gameDir, sources = BUNDLED_SOURCES) {
   await fs.mkdir(pluginDir, { recursive: true });
   for (const file of PLUGIN_FILES) await fs.writeFile(path.join(pluginDir, file), await fs.readFile(sources[file]));
   const content = await fs.readFile(pluginsJs, 'utf8');
-  if (REGISTERED.test(content)) return { alreadyRegistered: true };
+  if (isRegistered(content)) return { alreadyRegistered: true };
   await backupOnce(pluginsJs, content);
   await fs.writeFile(pluginsJs, injectEntry(content));
   return { alreadyRegistered: false };
@@ -76,9 +57,13 @@ async function uninstallCheatMenu(gameDir) {
   const pluginDir = path.join(path.dirname(pluginsJs), 'plugins');
   for (const file of PLUGIN_FILES) await fs.rm(path.join(pluginDir, file), { force: true });
   const content = await fs.readFile(pluginsJs, 'utf8');
-  if (!REGISTERED.test(content)) return;
+  if (!isRegistered(content)) return;
   await backupOnce(pluginsJs, content);
   await fs.writeFile(pluginsJs, removeEntry(content));
 }
 
-module.exports = { installCheatMenu, uninstallCheatMenu };
+async function isInstalled(gameDir) {
+  return isRegistered(await fs.readFile(await findPluginsJs(gameDir), 'utf8'));
+}
+
+module.exports = { installCheatMenu, uninstallCheatMenu, isInstalled };
