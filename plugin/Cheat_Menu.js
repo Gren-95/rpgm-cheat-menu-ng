@@ -626,6 +626,7 @@ Cheat_Menu.pages = [
 			});
 		});
 	}},
+	{name: "Notes", build: function(body, header) { Cheat_Menu.build_notes(body, header); }},
 ];
 
 Cheat_Menu.save_position = function(slot) {
@@ -637,6 +638,160 @@ Cheat_Menu.recall_position = function(slot) {
 	if (saved.m != -1) {
 		Cheat_Menu.teleport(saved.m, saved.x, saved.y);
 	}
+};
+
+/////////////////////////////////////////////////
+// Notes
+/////////////////////////////////////////////////
+// notes.txt sits beside the game; MV keeps its page one level down, in www
+Cheat_Menu.notes_path = function(path, page_file) {
+	var folder = path.dirname(page_file);
+	if (path.basename(folder) == "www") {
+		folder = path.dirname(folder);
+	}
+	return path.join(folder, "notes.txt");
+};
+
+// splits markdown into blocks: headings, lists, quotes, rules, code fences and paragraphs
+Cheat_Menu.markdown_blocks = function(text) {
+	var blocks = [];
+	var paragraph = null;
+	var code = null;
+	text.split(/\r?\n/).forEach(function(line) {
+		if (/^\s*```/.test(line)) {
+			if (code) {
+				blocks.push({tag: "pre", text: code.join("\n")});
+			}
+			code = code ? null : [];
+			paragraph = null;
+			return;
+		}
+		if (code) {
+			code.push(line);
+			return;
+		}
+		var match;
+		var block = null;
+		if ((match = line.match(/^(#{1,3})\s+(.*)$/))) {
+			block = {tag: "h" + match[1].length, text: match[2]};
+		}
+		else if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+			block = {tag: "hr", text: ""};
+		}
+		else if ((match = line.match(/^\s*[-*+]\s+(.*)$/))) {
+			block = {tag: "li", list: "ul", text: match[1].replace(/^\[ \]\s*/, "\u2610 ").replace(/^\[[xX]\]\s*/, "\u2611 ")};
+		}
+		else if ((match = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+			block = {tag: "li", list: "ol", text: match[1]};
+		}
+		else if ((match = line.match(/^>\s?(.*)$/))) {
+			block = {tag: "blockquote", text: match[1]};
+		}
+		if (block) {
+			blocks.push(block);
+			paragraph = null;
+		}
+		else if (!line.trim()) {
+			paragraph = null;
+		}
+		else if (paragraph) {
+			paragraph.text += "\n" + line;
+		}
+		else {
+			paragraph = {tag: "p", text: line};
+			blocks.push(paragraph);
+		}
+	});
+	if (code) {
+		blocks.push({tag: "pre", text: code.join("\n")});
+	}
+	return blocks;
+};
+
+// bold, italic and inline code; everything else is plain text
+Cheat_Menu.markdown_inline = function(text) {
+	return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/).filter(Boolean).map(function(part) {
+		if (/^`.+`$/.test(part)) {
+			return {tag: "code", text: part.slice(1, -1)};
+		}
+		if (/^\*\*.+\*\*$/.test(part)) {
+			return {tag: "strong", text: part.slice(2, -2)};
+		}
+		if (/^\*.+\*$/.test(part)) {
+			return {tag: "em", text: part.slice(1, -1)};
+		}
+		return {tag: "", text: part};
+	});
+};
+
+// built element by element, so nothing in a note is ever read as HTML
+Cheat_Menu.render_markdown = function(parent, text) {
+	parent.textContent = "";
+	var list = null;
+	Cheat_Menu.markdown_blocks(text).forEach(function(block) {
+		if (!block.list) {
+			list = null;
+		}
+		else if (!list || list.tagName.toLowerCase() != block.list) {
+			list = Cheat_Menu.element(block.list, "", "", parent);
+		}
+		var element = Cheat_Menu.element(block.tag, "", "", list || parent);
+		var parts = block.tag == "pre" ? [{tag: "", text: block.text}] : Cheat_Menu.markdown_inline(block.text);
+		parts.forEach(function(part) {
+			if (part.tag) {
+				Cheat_Menu.element(part.tag, "", part.text, element);
+			}
+			else {
+				element.appendChild(document.createTextNode(part.text));
+			}
+		});
+	});
+};
+
+Cheat_Menu.notes_preview = false;
+
+Cheat_Menu.build_notes = function(body, header) {
+	if (typeof require != "function") {
+		Cheat_Menu.element("div", "note", "Notes need the desktop version of the game.", body);
+		return;
+	}
+	var fs = require("fs");
+	var file = Cheat_Menu.notes_path(require("path"), process.mainModule.filename);
+	var text = "";
+	try {
+		text = fs.readFileSync(file, "utf8");
+	}
+	catch (error) {
+		if (error.code != "ENOENT") {
+			// without the old text, saving would overwrite it
+			Cheat_Menu.element("div", "note", "Could not read " + file + ": " + error.message, body);
+			return;
+		}
+	}
+
+	Cheat_Menu.choices(header, ["Edit", "Preview"],
+		function() { return Cheat_Menu.notes_preview ? 1 : 0; },
+		function(index) {
+			Cheat_Menu.notes_preview = index == 1;
+			Cheat_Menu.update_menu();
+		});
+	if (Cheat_Menu.notes_preview) {
+		Cheat_Menu.render_markdown(Cheat_Menu.element("div", "markdown", "", body), text);
+		return;
+	}
+	var area = Cheat_Menu.element("textarea", "", "", body);
+	area.value = text;
+	area.placeholder = "Your notes. Markdown works.";
+	var status = Cheat_Menu.element("div", "note", "Saved to " + file, body);
+	area.addEventListener("input", function() {
+		try {
+			fs.writeFileSync(file, area.value, "utf8");
+			status.textContent = "Saved to " + file;
+		}
+		catch (error) {
+			status.textContent = "Could not save your notes: " + error.message;
+		}
+	});
 };
 
 /////////////////////////////////////////////////
@@ -685,7 +840,7 @@ Cheat_Menu.close = function() {
 // keep clicks, scrolling and typing inside the menu away from the game
 ["mousedown", "wheel", "touchstart", "keydown", "keyup"].forEach(function(type) {
 	Cheat_Menu.overlay.addEventListener(type, function(event) {
-		var is_typing = event.target.tagName == "INPUT";
+		var is_typing = /^(INPUT|TEXTAREA)$/.test(event.target.tagName);
 		if (type == "keydown" || type == "keyup") {
 			if (is_typing || event.key == "Enter" || event.key == " " || event.key == "Tab") {
 				event.stopPropagation();

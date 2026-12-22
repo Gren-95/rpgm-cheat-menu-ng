@@ -94,3 +94,32 @@
 #cheat_menu input.search { position: sticky; top: 0; z-index: 1; width: 100%; margin: 4px 0; padding: 7px 10px; }
 
 #cheat_menu .note { padding: 6px 0; color: var(--muted); }
+
+#cheat_menu textarea {
+	width: 100%;
+	height: calc(100% - 46px);
+	min-height: 120px;
+	box-sizing: border-box;
+	padding: 8px 10px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var(--raised);
+	color: var(--text);
+	font: 13px/1.5 monospace;
+	resize: none;
+	user-select: text;
+}
+
+#cheat_menu textarea:focus { border-color: var(--text); outline: none; }
+
+#cheat_menu .markdown { overflow-wrap: anywhere; white-space: pre-line; }
+#cheat_menu .markdown h1, #cheat_menu .markdown h2, #cheat_menu .markdown h3 { margin: 10px 0 6px; }
+#cheat_menu .markdown h1 { font-size: 19px; }
+#cheat_menu .markdown h2 { font-size: 17px; }
+#cheat_menu .markdown h3 { font-size: 15px; }
+#cheat_menu .markdown p, #cheat_menu .markdown ul, #cheat_menu .markdown ol { margin: 6px 0; }
+#cheat_menu .markdown ul, #cheat_menu .markdown ol { padding-left: 20px; white-space: normal; }
+#cheat_menu .markdown blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+#cheat_menu .markdown pre { padding: 8px; border-radius: 6px; background: var(--side); white-space: pre-wrap; }
+#cheat_menu .markdown code, #cheat_menu .markdown pre { font-family: monospace; }
+#cheat_menu .markdown hr { border: 0; border-top: 1px solid var(--line); }

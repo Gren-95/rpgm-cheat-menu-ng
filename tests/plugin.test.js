@@ -73,3 +73,33 @@ test('stepping a text variable leaves it unchanged', () => {
   context.Cheat_Menu.set_variable(1, 10);
   assert.strictEqual(value, 'abc');
 });
+
+test('notes live in the game folder, above www for MV', () => {
+  const { Cheat_Menu } = loadPlugin();
+  assert.strictEqual(Cheat_Menu.notes_path(path, '/games/mv/www/index.html'), '/games/mv/notes.txt');
+  assert.strictEqual(Cheat_Menu.notes_path(path, '/games/mz/index.html'), '/games/mz/notes.txt');
+});
+
+test('markdown blocks are recognised', () => {
+  const { Cheat_Menu } = loadPlugin();
+  const blocks = JSON.parse(JSON.stringify(Cheat_Menu.markdown_blocks('# Title\n\nfirst\nsecond\n- a\n- [x] b\n1. c\n> d\n---\n```\n# not a heading\n```')));
+  assert.deepStrictEqual(blocks, [
+    { tag: 'h1', text: 'Title' },
+    { tag: 'p', text: 'first\nsecond' },
+    { tag: 'li', list: 'ul', text: 'a' },
+    { tag: 'li', list: 'ul', text: '\u2611 b' },
+    { tag: 'li', list: 'ol', text: 'c' },
+    { tag: 'blockquote', text: 'd' },
+    { tag: 'hr', text: '' },
+    { tag: 'pre', text: '# not a heading' },
+  ]);
+});
+
+test('markdown emphasis and code are split out, html stays text', () => {
+  const { Cheat_Menu } = loadPlugin();
+  const parts = JSON.parse(JSON.stringify(Cheat_Menu.markdown_inline('a **b** *c* `*d*` <img> snake_case_name')));
+  assert.deepStrictEqual(parts, [
+    { tag: '', text: 'a ' }, { tag: 'strong', text: 'b' }, { tag: '', text: ' ' }, { tag: 'em', text: 'c' },
+    { tag: '', text: ' ' }, { tag: 'code', text: '*d*' }, { tag: '', text: ' <img> snake_case_name' },
+  ]);
+});
