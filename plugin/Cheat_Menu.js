@@ -1646,6 +1646,10 @@ Cheat_Menu.menus.splice(0, 0, function() {
 
 // update whats being displayed in menu
 Cheat_Menu.update_menu = function() {
+	// rebuilding the rows would jump back to the top, so remember where the same page was scrolled to
+	var scroll_top = Cheat_Menu.shown_page === Cheat_Menu.cheat_selected ? Cheat_Menu.overlay.scrollTop : 0;
+	Cheat_Menu.shown_page = Cheat_Menu.cheat_selected;
+
 	// clear menu
 	Cheat_Menu.overlay.innerHTML = "";
 	// clear key listeners
@@ -1654,6 +1658,7 @@ Cheat_Menu.update_menu = function() {
 	Cheat_Menu.menus[Cheat_Menu.cheat_selected]();
 
 	Cheat_Menu.position_menu();
+	Cheat_Menu.overlay.scrollTop = scroll_top;
 };
 
 // listener to reposition menu
