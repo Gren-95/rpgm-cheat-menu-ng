@@ -24,6 +24,34 @@ The current menu has been tried in an MZ game, not yet in an MV one.
 
 ## Install into a game
 
+### One line
+
+Open a terminal in the game folder and run one of these. They download the latest release and install it there.
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.ps1 | iex
+```
+
+Linux and macOS (needs Node.js 18 or newer):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.sh | sh
+```
+
+To remove the menu:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.ps1))) uninstall
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Gren-95/rpgm-cheat-menu-ng/main/install.sh | sh -s -- uninstall
+```
+
+These run a script from the internet. You can read [install.ps1](install.ps1) and [install.sh](install.sh) first.
+
 ### In the browser
 
 Open the [web installer](https://gren-95.github.io/rpgm-cheat-menu-ng/) in Chrome or Edge, choose the game folder and watch it install. The files are edited on your computer, nothing is uploaded.
