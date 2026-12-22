@@ -1,3 +1,6 @@
+// Cheat Menu NG, based on the RPG Maker MV Cheat Menu Plugin by emerladCoder
+// https://github.com/emerladCoder/RPG-Maker-MV-Cheat-Menu-Plugin
+// The original states no license; this file is not covered by the GPL. See NOTICE.md.
 /////////////////////////////////////////////////
 // Cheat Menu Plugin Class
 /////////////////////////////////////////////////
