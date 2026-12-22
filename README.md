@@ -23,11 +23,13 @@ The current menu has been tried in an MZ game, not yet in an MV one.
 
 ## Install into a game
 
+### In the browser
+
+Open the [web installer](https://gren-95.github.io/rpgm-cheat-menu-ng/) in Chrome or Edge, choose the game folder and watch it install. The files are edited on your computer, nothing is uploaded.
+
 ### Windows
 
 Download `rpgm-cheat-menu-ng.exe` from [Releases](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases). Put it in the game folder and double click it, or drag the game folder onto it. No Node.js needed. The exe is not signed, so Windows may warn before running it.
-
-To remove the menu, run `rpgm-cheat-menu-ng.exe uninstall` in a terminal in the game folder.
 
 ### Linux and macOS
 
@@ -39,6 +41,20 @@ Needs Node.js 18 or newer. Clone the repo, then:
 ```
 
 The installer copies the plugin into the game and registers it in `plugins.js`, keeping the original as `plugins.js.bak`.
+
+## Remove the menu
+
+| Installed with | To remove it |
+| --- | --- |
+| Web installer | Press **Remove from a folder** and choose the game folder |
+| Windows exe | Run it again the same way, type `R` and press `Enter`. Or run `rpgm-cheat-menu-ng.exe uninstall` in a terminal in the game folder |
+| Shell script | `./cheat-menu.sh uninstall "/path/to/game"` |
+
+Any of these also removes a menu installed by one of the others.
+
+By hand: delete `Cheat_Menu.js` and `Cheat_Menu.css` from the game's `js/plugins` folder (`www/js/plugins` in many MV games), then delete the `Cheat_Menu` line from `js/plugins.js`. `plugins.js.bak` is the file as it was before the first install; copy it back only if the game has not been updated since.
+
+Removing the menu does not undo cheats already stored in your save files, such as added gold or items. Copy your saves first if you may want to go back.
 
 ## In game
 
