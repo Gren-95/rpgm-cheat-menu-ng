@@ -1,6 +1,25 @@
 # rpgm-cheat-menu-ng
 
-Cheat menu for RPG Maker MV games. Next generation of [RPGM_Cheat_Menu](https://github.com/Gren-95/RPGM_Cheat_Menu).
+![Cheat Menu NG: the menu open on its item list](docs/images/banner.png)
+
+[![ci](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml/badge.svg)](https://github.com/Gren-95/rpgm-cheat-menu-ng/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/Gren-95/rpgm-cheat-menu-ng)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/Gren-95/rpgm-cheat-menu-ng/total)](https://github.com/Gren-95/rpgm-cheat-menu-ng/releases)
+[![license](https://img.shields.io/github/license/Gren-95/rpgm-cheat-menu-ng)](LICENSE)
+
+A cheat menu for RPG Maker MV and MZ games. Press `1` in game. Next generation of [RPGM_Cheat_Menu](https://github.com/Gren-95/RPGM_Cheat_Menu).
+
+- God mode, no clip and movement speed
+- Gold, items, weapons and armors, with search
+- Actor stats, EXP, states, name and profile
+- Variables and switches, including typed text values
+- Teleport to any map, with three saved positions
+
+| Stats | Teleport |
+| --- | --- |
+| ![Actor stats page](docs/images/stats.png) | ![Teleport page](docs/images/teleport.png) |
+
+The current menu has been tried in an MZ game, not yet in an MV one.
 
 ## Install into a game
 
@@ -38,6 +57,15 @@ Everything else is clicked. Typed values (variables, names, teleport target) are
 ```bash
 npm test
 ./scripts/build-exe.sh   # needs Bun, writes dist/rpgm-cheat-menu-ng.exe
+```
+
+## Releasing
+
+Tag a commit on `main` and push the tag. GitHub builds the exe and publishes the release.
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 ## License
